@@ -1,0 +1,219 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:apprendalire/calculs.dart';
+import 'package:apprendalire/donnees.dart';
+import 'package:apprendalire/langues.dart';
+import 'package:apprendalire/progres.dart';
+import 'package:apprendalire/verbes.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<Progres> nouveau([int graine = 1]) async =>
+    Progres(await SharedPreferences.getInstance(), Random(graine));
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('il y a 200 mots, sans doublon de mot ni de dessin', () {
+    expect(mots.length, 200);
+    expect(mots.map((m) => m.texte).toSet().length, 200);
+    expect(mots.map((m) => m.image).toSet().length, 200);
+    for (final m in mots) {
+      expect(m.son.lettres, m.lettres, reason: m.texte);
+    }
+  });
+
+  test('chaque son a au moins un mot, et le mode facile est simple', () {
+    for (final s in sons.values) {
+      expect(mots.any((m) => m.son == s), isTrue, reason: s.lettres);
+    }
+    expect(Mode.facile.liste.any((m) => m.son.compose), isFalse);
+    expect(Mode.facile.liste.map((m) => m.lettres).toSet(),
+        'abcdefgijklmnopqrstuvwxyz'.split('').toSet());
+  });
+
+  test('niveau 1 : la première lettre, facile à entendre', () async {
+    final p = await nouveau();
+    final liste = Mode.debut.liste;
+    printOnFailure('${liste.length} mots');
+    expect(liste.length, greaterThanOrEqualTo(100));
+    final textes = liste.map((m) => m.texte).toSet();
+    for (final non in [
+      'chat',
+      'phoque',
+      'citron',
+      'girafe',
+      'guitare',
+      'ours',
+      'oiseau',
+      'ampoule',
+      'hibou',
+      'œuf',
+      'école'
+    ]) {
+      expect(textes, isNot(contains(non)));
+    }
+    for (final m in liste) {
+      expect(m.avant, isEmpty);
+      expect(m.lettres.length, 1);
+      expect(m.son.compose, isFalse);
+      for (var i = 0; i < 20; i++) {
+        final choix = p.propositions(Mode.debut, m);
+        expect(choix.length, 3);
+        expect(choix.where((s) => s.famille == m.son.famille), [m.son]);
+        expect(choix.map((s) => s.famille).toSet().length, 3);
+      }
+    }
+  });
+
+  test('les propositions contiennent une seule bonne réponse', () async {
+    final p = await nouveau();
+    for (final mode in [Mode.facile, Mode.moyen]) {
+      for (final m in mode.liste) {
+        final choix = p.propositions(mode, m);
+        expect(choix.length, mode == Mode.facile ? 4 : 5);
+        expect(choix.map((s) => s.lettres).toSet().length, choix.length);
+        expect(choix.where((s) => s.famille == m.son.famille), [m.son]);
+        if (mode == Mode.facile) {
+          expect(choix.any((s) => s.compose), isFalse);
+        }
+      }
+    }
+  });
+
+  for (final mode in Mode.values) {
+    test('${mode.name} : chaque mot est proposé 3 fois puis plus jamais',
+        () async {
+      final p = await nouveau(7);
+      final vus = <String, int>{};
+      String? dernier;
+      Mot? m;
+      while ((m = p.suivant(mode)) != null) {
+        final restants = p.lire(mode).restants;
+        if (restants > 1) expect(m!.texte, isNot(dernier));
+        dernier = m!.texte;
+        vus[dernier] = (vus[dernier] ?? 0) + 1;
+        expect(p.lire(mode).reussir(m.texte), vus[dernier]);
+      }
+      expect(vus.length, mode.liste.length);
+      expect(vus.values.toSet(), {3});
+    });
+  }
+
+  test('chaque son a son enregistrement', () {
+    for (final s in sons.values) {
+      expect(File('assets/sons/${s.audio}.wav').existsSync(), isTrue,
+          reason: s.audio);
+    }
+  });
+
+  test('ou, on, an, ai sont toujours proposés ensemble', () async {
+    final p = await nouveau();
+    for (final m in mots.expand((m) => [m, ...m.variantes])) {
+      if (!m.son.aDistinguer) continue;
+      final choix = p.propositions(Mode.moyen, m);
+      expect(
+          choix.map((s) => s.famille).toSet(), containsAll(famillesADistinguer),
+          reason: m.texte);
+      expect(choix.any((s) => s.famille == 'é'), isFalse);
+      final lettres = choix.map((s) => s.lettres).toSet();
+      expect(lettres, containsAll(['ou', 'ai']));
+      expect(lettres.contains('om') || lettres.contains('am'),
+          m.lettres.endsWith('m'));
+      expect(choix.length, 5);
+    }
+  });
+
+  test('les variantes sont le même mot, et ces sons dominent en moyen',
+      () async {
+    for (final m in mots) {
+      for (final v in m.variantes) {
+        expect(v.texte, m.texte);
+        expect(v.son.aDistinguer, isTrue);
+      }
+    }
+    final p = await nouveau();
+    var n = 0;
+    for (var i = 0; i < 1000; i++) {
+      if (p.suivant(Mode.moyen)!.son.aDistinguer) n++;
+    }
+    expect(n, greaterThan(500));
+    expect(n, lessThan(850));
+  });
+
+  test('les questions pour compter sont justes et uniques', () {
+    for (final n in Niveau.values) {
+      final liste = n.liste;
+      expect(liste.map((c) => c.cle).toSet().length, liste.length);
+      final resultats = liste.map((c) => c.resultat).toSet();
+      expect(resultats.reduce(max), [10, 20, 100, 99, 10, 9][n.index]);
+      expect(resultats.reduce(min), [1, 11, 10, 11, 2, 1][n.index]);
+      for (final c in liste) {
+        final choix = n.propositions(c, Random(c.resultat));
+        expect(choix.toSet().length, 4, reason: c.cle);
+        expect(choix, contains(c.resultat));
+        expect(c.resultat, greaterThan(0));
+        expect(choix.every((x) => x >= 1 && x <= n.maximum), isTrue);
+      }
+    }
+    expect(const Calcul(1, Objet('pomme', '', feminin: true)).reponse,
+        'une pomme');
+  });
+
+  test('dizaines entières, puis nombres avec des unités', () {
+    expect(Niveau.dizaines.liste.map((c) => c.a).toSet(),
+        {for (var d = 1; d <= 10; d++) d * 10});
+    final liste = Niveau.cent.liste;
+    expect(liste.any((c) => c.a % 10 == 0), isFalse);
+    expect(liste.map((c) => c.a ~/ 10).toSet().length, 9);
+    expect(
+        liste.where((c) => c.boiteIncomplete).length, inInclusiveRange(20, 25));
+  });
+
+  test('langues : chaque mot et chaque verbe est traduit', () {
+    expect(verbes.length, 40);
+    final francais = {...mots.map((m) => m.texte), ...verbes.keys};
+    expect(francais.length, 240);
+    expect({...mots.map((m) => m.image), ...verbes.values}.length, 240);
+    for (final l in Langue.values) {
+      expect(l.traductions.keys.toSet(), francais, reason: l.name);
+      expect(l.liste.map((m) => m.texte).toSet().length, 240, reason: l.name);
+    }
+    expect(Langue.anglais.lettresEnPlus, isEmpty);
+    expect(Langue.espagnol.lettresEnPlus, ['á', 'é', 'í', 'ñ', 'ó', 'ú', 'ü']);
+  });
+
+  test('anglais : chaque mot est enregistré', () {
+    final attendus = {
+      for (final m in Langue.anglais.liste)
+        '${m.texte.replaceAll(' ', '_')}.wav'
+    };
+    final fichiers = Directory('assets/anglais')
+        .listSync()
+        .map((f) => f.uri.pathSegments.last)
+        .toSet();
+    expect(fichiers, attendus);
+  });
+
+  test('langues : une seule bonne réponse parmi quatre', () {
+    final hasard = Random(4);
+    for (final l in Langue.values) {
+      for (final m in l.liste) {
+        final choix = l.propositionsMots(m, hasard);
+        expect(choix.toSet().length, 4);
+        expect(choix, contains(m));
+      }
+    }
+  });
+
+  test('la progression est gardée, et séparée par mode', () async {
+    final p = await nouveau();
+    p.lire(Mode.facile).reussir(mots.first.texte);
+    final relu = await nouveau();
+    expect(relu.lire(Mode.facile).niveau(mots.first.texte), 1);
+    expect(relu.lire(Mode.moyen).niveau(mots.first.texte), 0);
+    relu.lire(Mode.facile).effacer();
+    expect((await nouveau()).lire(Mode.facile).niveau(mots.first.texte), 0);
+  });
+}
