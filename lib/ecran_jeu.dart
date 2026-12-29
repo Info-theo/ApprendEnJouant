@@ -69,10 +69,10 @@ class _EcranJeuState extends State<EcranJeu> with Partie {
 
   void _choisir(Son son) {
     if (son == _mot.son) {
-      gagner(sansFaute: _refuses.isEmpty, dire: _mot.texte, son: son);
+      gagner(sansFaute: _refuses.isEmpty, dire: _mot.texte);
       return;
     }
-    voix.dire([], son: son);
+    voix.dire([_mot.texte]);
     setState(() {
       _refuses.add(son);
       message = 'Pas celle-là. Essaie encore !';
@@ -104,12 +104,6 @@ class _EcranJeuState extends State<EcranJeu> with Partie {
                 fondBouton: encre,
                 couleur: Colors.white,
                 action: () => voix.dire([_mot.texte])),
-            if (mode != Mode.ecrire)
-              Bouton('Le son à trouver',
-                  icone: Icons.hearing,
-                  fondBouton: encre,
-                  couleur: Colors.white,
-                  action: () => voix.dire([], son: _mot.son)),
           ],
         ),
         if (mode != Mode.ecrire) ...[

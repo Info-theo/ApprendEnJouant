@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide Page;
 
-import 'donnees.dart';
 import 'objectif.dart';
 import 'recompense.dart';
 import 'style.dart';
@@ -8,6 +9,10 @@ import 'suivi.dart';
 import 'voix.dart';
 
 enum _Etape { choix, jeu, atteint }
+
+/// Temps laissé pour voir la réponse avant de passer seul à la suite.
+/// Null : on attend le bouton « Suivant » (utile aux tests).
+Duration? delaiSuivant = const Duration(seconds: 2);
 
 /// Le déroulé commun à tous les jeux : objectif, question, récompense.
 mixin Partie<T extends StatefulWidget> on State<T> {
@@ -38,6 +43,8 @@ mixin Partie<T extends StatefulWidget> on State<T> {
   final _cleSuivant = GlobalKey();
   final _cleEntete = GlobalKey();
 
+  Timer? _attente;
+  Future<void>? _lecture;
   _Etape _etape = _Etape.choix;
   String? _cle;
   String _bravo = '';
@@ -73,6 +80,7 @@ mixin Partie<T extends StatefulWidget> on State<T> {
       });
 
   void _suivante() {
+    _annulerSuite();
     tour++;
     trouve = false;
     _fete = false;
@@ -112,7 +120,6 @@ mixin Partie<T extends StatefulWidget> on State<T> {
   void gagner(
       {required bool sansFaute,
       String? dire,
-      Son? son,
       List<String> anglais = const []}) {
     setState(() {
       trouve = true;
@@ -135,13 +142,45 @@ mixin Partie<T extends StatefulWidget> on State<T> {
       }
     });
     _montrer(_cleSuivant);
-    voix.dire([if (dire != null) dire, _bravo], son: son, anglais: anglais);
+    _lecture = voix.dire([if (dire != null) dire, _bravo], anglais: anglais);
+    _programmerSuite();
+  }
+
+  /// Passe seul à la suite après [delaiSuivant], sans couper la voix.
+  void _programmerSuite() {
+    final delai = delaiSuivant;
+    if (delai == null) return;
+    final question = tour;
+    _attente = Timer(delai, () async {
+      final attente = _attente;
+      await _lecture;
+      if (mounted && trouve && tour == question && attente == _attente) {
+        _avancer();
+      }
+    });
+  }
+
+  void _annulerSuite() {
+    _attente?.cancel();
+    _attente = null;
+  }
+
+  @override
+  void dispose() {
+    _annulerSuite();
+    super.dispose();
   }
 
   Future<void> _voirDetail() async {
+    _annulerSuite();
     final efface = await Navigator.of(context)
         .push(MaterialPageRoute<bool>(builder: (_) => detail()));
-    if (efface == true && mounted) setState(_nouvellePartie);
+    if (!mounted) return;
+    if (efface == true) {
+      setState(_nouvellePartie);
+    } else if (trouve && _etape == _Etape.jeu) {
+      _programmerSuite();
+    }
   }
 
   @override

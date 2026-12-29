@@ -30,11 +30,13 @@ Les 200 mots de la lecture et 40 verbes (`lib/verbes.dart`), des plus courts aux
 - **Niveau 3 : J'écris** : écrire le mot en entier.
 
 L'anglais est prononcé, l'espagnol ne l'est pas. Dans *Mes mots*, on touche un dessin pour entendre le mot anglais.
-Les traductions sont dans `lib/anglais.dart` et `lib/espagnol.dart`. Les mots anglais sont lus par des enregistrements (`assets/anglais`), fabriqués par `outils/fabriquer_anglais.ps1` avec la voix anglaise (américaine) de Windows : même remarque sur la licence que pour les sons.
+Les traductions sont dans `lib/anglais.dart` et `lib/espagnol.dart`. Les mots anglais sont lus par des enregistrements (`assets/anglais`), fabriqués par `outils/fabriquer_anglais.ps1` avec la voix anglaise (américaine) de Windows : vérifier la licence de cette voix avant de diffuser l'application plus largement.
 
 ## Règles du jeu
 
 Avant de jouer, l'enfant choisit 10, 30, 50 ou 100 réussites. Il peut ensuite continuer jusqu'à ce que tout soit acquis.
+
+Chaque mot proposé est lu à voix haute (sauf en espagnol). Deux secondes après une bonne réponse, on passe seul à la suite (`delaiSuivant` dans `lib/partie.dart`).
 
 Un mot ou un calcul trouvé sans faute passe dans *Réussi*. Il est proposé encore deux fois, puis passe dans *Acquis* et n'est plus proposé.
 
@@ -51,12 +53,6 @@ Après l'ajout d'un module, si la version web dit « MissingPluginException », 
 Tout est dans `lib/donnees.dart`. Un mot s'écrit `Mot('[b]ateau', '⛵')`, avec le son à trouver entre crochets.
 `autres:` donne d'autres sons à trouver dans le même mot, au niveau 3.
 Les dessins sont les emojis de l'appareil : aucun fichier image n'est embarqué.
-
-## Changer les sons
-
-Les sons seuls sont dans `assets/sons` (un fichier .wav par son). On peut en remplacer un par un enregistrement de sa propre voix, avec le même nom.
-Les consonnes se prononcent avec un petit « e » : je, se, le, me, ne, gue...
-Ils sont fabriqués par `outils/fabriquer_sons.py` avec la voix française de Windows : vérifier la licence de cette voix avant de publier l'application.
 
 ## Site en ligne
 

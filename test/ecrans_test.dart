@@ -18,12 +18,15 @@ class VoixMuette extends Voix {
   final dits = <String>[];
   @override
   Future<void> dire(List<String> textes,
-      {Son? son, List<String> anglais = const []}) async {
+      {List<String> anglais = const []}) async {
     dits.addAll([...anglais, ...textes]);
   }
 }
 
 void main() {
+  // Les tests touchent « Suivant » eux-mêmes, sauf ceux du passage seul.
+  setUp(() => delaiSuivant = null);
+
   late Progres progres;
   late VoixMuette voix;
 
@@ -451,6 +454,54 @@ void main() {
     await toucher(t, 'Valider');
     expect(
         progres.langue(Langue.espagnol, NiveauLangue.ecrire).niveau('niño'), 1);
+  });
+
+  testWidgets('deux secondes après la réponse, le mot suivant est lu',
+      (t) async {
+    await ouvrir(t, Mode.facile);
+    delaiSuivant = const Duration(seconds: 2);
+    expect(find.text('Le son à trouver'), findsNothing);
+    final m = motAffiche();
+    await t.tap(find.text(m.lettres.toUpperCase()).last);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 1900));
+    expect(find.text('Suivant'), findsOneWidget);
+    voix.dits.clear();
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pumpAndSettle();
+    expect(find.text('Suivant'), findsNothing);
+    expect(voix.dits.length, 1);
+    expect(voix.dits.single, isNot(m.texte));
+    expect(progres.lire(Mode.facile).reussis, [m.texte]);
+  });
+
+  testWidgets('on ne passe pas à la suite pendant « Mes mots »', (t) async {
+    await ouvrir(t, Mode.facile);
+    delaiSuivant = const Duration(seconds: 2);
+    await t.tap(find.text(motAffiche().lettres.toUpperCase()).last);
+    await t.pump();
+    voix.dits.clear();
+    await t.tap(find.text('Mes mots'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 5));
+    expect(voix.dits, isEmpty);
+    await t.tap(find.text('Retour au jeu'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 3));
+    expect(voix.dits.length, 1);
+    expect(find.text('Suivant'), findsNothing);
+  });
+
+  testWidgets('une mauvaise lettre fait relire le mot', (t) async {
+    await ouvrir(t, Mode.facile);
+    final m = motAffiche();
+    final faux = t
+        .widgetList<Tuile>(find.byType(Tuile))
+        .firstWhere((w) => w.texte != m.lettres.toUpperCase());
+    voix.dits.clear();
+    await t.tap(find.byWidget(faux));
+    await t.pumpAndSettle();
+    expect(voix.dits, [m.texte]);
   });
 
   testWidgets('tourner la tablette garde les lettres déjà écrites', (t) async {

@@ -21,12 +21,14 @@ class Recompense extends StatefulWidget {
 
 class _RecompenseState extends State<Recompense>
     with SingleTickerProviderStateMixin {
-  static const _parLettre = 380;
-  static const _assemblage = 1000;
+  // Le tout tient dans les deux secondes avant le mot suivant.
+  static const _epelle = 1100;
+  static const _assemblage = 700;
 
-  late final int _epelle = widget.texte.length * _parLettre;
+  late final double _parLettre = _epelle / widget.texte.length;
   late final _temps = AnimationController(
-      vsync: this, duration: Duration(milliseconds: _epelle + _assemblage));
+      vsync: this,
+      duration: const Duration(milliseconds: _epelle + _assemblage));
 
   @override
   void didChangeDependencies() {

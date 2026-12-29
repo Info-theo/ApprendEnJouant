@@ -4,23 +4,26 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
-import 'donnees.dart';
-
-/// Les mots sont lus par la voix française de l'appareil. Les sons seuls
-/// (« je », « se », « gue », « ou »...) et les mots anglais
-/// sont des enregistrements : assets/sons et assets/anglais.
+/// Les textes français sont lus par la voix de l'appareil, les mots anglais
+/// par des enregistrements : assets/anglais.
 class Voix {
   final _tts = FlutterTts();
-  late final _lecteur = AudioPlayer();
+  AudioPlayer? _lecteur;
   late final Future<void> _pret = _preparer();
   int _demande = 0;
+
+  /// Terminé quand la voix a fini le texte en cours, ou a été coupée.
+  Completer<void>? _parole;
 
   /// Faux si l'appareil n'a pas de voix française.
   final disponible = ValueNotifier<bool>(true);
 
   Future<void> _preparer() async {
     try {
-      await _tts.awaitSpeakCompletion(true);
+      _tts
+        ..setCompletionHandler(_finir)
+        ..setCancelHandler(_finir)
+        ..setErrorHandler((_) => _finir());
       await _tts.setLanguage('fr-FR');
       // 0.5 est la vitesse normale sur Android et iOS, 1 sur le web.
       await _tts.setSpeechRate(kIsWeb ? 0.8 : 0.4);
@@ -35,54 +38,71 @@ class Voix {
   /// conclure qu'il n'y en a pas.
   Future<void> _verifier() async {
     for (var essai = 0; essai < 6; essai++) {
-      if (await _tts.isLanguageAvailable('fr-FR') == true) return;
+      if (await _tts.isLanguageAvailable('fr-FR') == true) {
+        if (essai > 0) await _tts.setLanguage('fr-FR');
+        return;
+      }
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
     disponible.value = false;
   }
 
-  /// Joue le son et les mots anglais, puis prononce les textes. Coupe la
-  /// lecture en cours.
+  /// Joue les mots anglais, puis prononce les textes. Coupe la lecture en
+  /// cours. Se termine à la fin de la lecture.
   Future<void> dire(List<String> textes,
-      {Son? son, List<String> anglais = const []}) async {
+      {List<String> anglais = const []}) async {
     final demande = ++_demande;
     await _pret;
     try {
-      await _tts.stop();
-      if (demande != _demande) return;
-      final fichiers = [
-        if (son != null) 'sons/${son.audio}.wav',
-        for (final mot in anglais) 'anglais/${mot.replaceAll(' ', '_')}.wav',
-      ];
-      if (fichiers.isEmpty) await _taire();
-      for (final fichier in fichiers) {
+      await _taire();
+      for (final mot in anglais) {
         if (demande != _demande) return;
-        await _jouer(fichier);
+        await _jouer('anglais/${mot.replaceAll(' ', '_')}.wav');
       }
       for (final texte in textes) {
         if (demande != _demande) return;
-        await _tts.speak(texte);
+        await _parler(texte);
       }
     } catch (e) {
       debugPrint('Lecture impossible : $e');
     }
   }
 
+  void _finir() {
+    final parole = _parole;
+    _parole = null;
+    if (parole != null && !parole.isCompleted) parole.complete();
+  }
+
+  Future<void> _parler(String texte) async {
+    final parole = _parole = Completer<void>();
+    await _tts.speak(texte);
+    await parole.future.timeout(const Duration(seconds: 8), onTimeout: () {});
+  }
+
+  /// Coupe la lecture, et attend qu'elle soit vraiment coupée : un navigateur
+  /// ignore un texte demandé pendant que le précédent s'arrête.
   Future<void> _taire() async {
+    for (var essai = 0; _parole != null && essai < 20; essai++) {
+      await _tts.stop();
+      await _parole?.future
+          .timeout(const Duration(milliseconds: 50), onTimeout: () {});
+    }
+    _finir();
     try {
-      await _lecteur.stop();
+      await _lecteur?.stop();
     } catch (e) {
       debugPrint('Arrêt impossible : $e');
     }
   }
 
-  /// Un son qui ne marche pas ne doit pas empêcher de lire le mot.
+  /// Un mot qui ne marche pas ne doit pas empêcher de lire la suite.
   Future<void> _jouer(String fichier) async {
     try {
-      await _lecteur.stop();
-      final fini = _lecteur.onPlayerComplete.first
+      final lecteur = _lecteur ??= AudioPlayer();
+      final fini = lecteur.onPlayerComplete.first
           .timeout(const Duration(seconds: 3), onTimeout: () {});
-      await _lecteur.play(AssetSource(fichier));
+      await lecteur.play(AssetSource(fichier));
       await fini;
     } catch (e) {
       debugPrint('Son impossible : $e');

@@ -101,13 +101,6 @@ void main() {
     });
   }
 
-  test('chaque son a son enregistrement', () {
-    for (final s in sons.values) {
-      expect(File('assets/sons/${s.audio}.wav').existsSync(), isTrue,
-          reason: s.audio);
-    }
-  });
-
   test('ou, on, an, ai sont toujours proposés ensemble', () async {
     final p = await nouveau();
     for (final m in mots.expand((m) => [m, ...m.variantes])) {

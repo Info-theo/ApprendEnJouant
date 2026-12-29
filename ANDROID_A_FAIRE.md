@@ -82,7 +82,7 @@ flutter install
 
 - La tablette est sous **Android 7 ou plus récent** (Paramètres > À propos de la tablette).
 - Une voix française est installée (réglages de synthèse vocale).
-- Les mots et les sons isolés (« b », « ou », « on »...) s'entendent bien.
+- Les mots français et anglais s'entendent bien.
 - Les dessins s'affichent bien : ce sont les emojis de la tablette, les plus récents peuvent manquer sur un vieil Android.
 - Les boutons et les lettres tiennent à l'écran, en portrait et en paysage.
 - La progression est conservée après fermeture de l'application.
