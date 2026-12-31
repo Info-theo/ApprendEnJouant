@@ -26,7 +26,7 @@ Les questions sont dans `lib/calculs.dart`.
 ## Couleurs
 
 - **Niveau 1 : Les couleurs** : 11 couleurs courantes. On entend le nom, on touche la bonne tache parmi 4.
-- **Niveau 2 : Plus de couleurs** : 14 couleurs comme magenta, cyan ou turquoise.
+- **Niveau 2 : Plus de couleurs** : 23 couleurs comme magenta, cyan ou turquoise. Les couleurs du niveau 1 font aussi partie des réponses proposées.
 - **Niveau 3 : Je mélange** : 18 mélanges de peinture, comme jaune + rouge = orange.
 
 Les couleurs et les mélanges sont dans `lib/couleurs.dart`. Deux couleurs trop proches ne sont jamais proposées ensemble.

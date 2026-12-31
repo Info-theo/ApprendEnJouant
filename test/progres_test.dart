@@ -287,6 +287,12 @@ void main() {
         }
       }
     }
+    final proposees = {
+      for (final cle in NiveauCouleur.avance.cles)
+        for (var i = 0; i < 40; i++)
+          for (final c in NiveauCouleur.avance.propositions(cle, hasard)) c.nom
+    };
+    expect(proposees, containsAll(NiveauCouleur.simple.cles));
     expect(NiveauCouleur.melange.reponse('jaune + rouge').nom, 'orange');
     expect(
         NiveauCouleur.simple.cles

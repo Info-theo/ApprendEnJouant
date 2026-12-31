@@ -46,6 +46,15 @@ const _avancees = [
   Couleur('kaki', 0xFF8A8445),
   Couleur('moutarde', 0xFFD2A017),
   Couleur('prune', 0xFF6B2358),
+  Couleur('corail', 0xFFFF5F4A),
+  Couleur('chocolat', 0xFF4A2511),
+  Couleur('crème', 0xFFFFF2C2),
+  Couleur('gris clair', 0xFFCFCFCF),
+  Couleur('gris foncé', 0xFF4C4C4C),
+  Couleur('vert pomme', 0xFF8FD400),
+  Couleur('bleu roi', 0xFF3B63E6),
+  Couleur('lavande', 0xFFACACF2),
+  Couleur('indigo', 0xFF3D0F99),
 ];
 
 final _parNom = {
@@ -101,7 +110,8 @@ enum NiveauCouleur {
   /// Les couleurs que l'on peut proposer en réponse.
   List<Couleur> get couleurs => switch (this) {
         simple => _simples,
-        avance => _avancees,
+        // Des couleurs courantes se glissent parmi les réponses.
+        avance => [..._avancees, ..._simples],
         melange => {
             for (final m in melanges) m.resultat,
             ..._simples,
@@ -111,7 +121,8 @@ enum NiveauCouleur {
   /// Les clés des questions.
   List<String> get cles => switch (this) {
         melange => [for (final m in melanges) m.cle],
-        _ => [for (final c in couleurs) c.nom],
+        simple => [for (final c in _simples) c.nom],
+        avance => [for (final c in _avancees) c.nom],
       };
 
   static final _parCle = {for (final m in melanges) m.cle: m};
