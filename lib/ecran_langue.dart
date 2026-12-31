@@ -106,7 +106,7 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
         titre: titreDetail,
         nom: niveau.nom(parlee: parlee),
         suivi: suivi,
-        image: (e) => langue.mot(e).image,
+        dessin: (e) => Dessin(langue.mot(e).image, taille: 38),
         legende: (e) => e.toUpperCase(),
         toutMontrer: true,
         ecouter: parlee ? (e) => _dire([e]) : null,

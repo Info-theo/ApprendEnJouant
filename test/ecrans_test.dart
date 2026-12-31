@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:apprendalire/calculs.dart';
+import 'package:apprendalire/couleurs.dart';
 import 'package:apprendalire/donnees.dart';
+import 'package:apprendalire/ecran_couleurs.dart';
 import 'package:apprendalire/langues.dart';
 import 'package:apprendalire/main.dart';
 import 'package:apprendalire/partie.dart';
@@ -645,6 +647,63 @@ void main() {
     expect(find.byKey(const ValueKey('dessin7')), findsNothing);
   });
 
+  for (final taille in const [
+    Size(320, 568),
+    Size(667, 375),
+    Size(768, 1024),
+    Size(1280, 800)
+  ]) {
+    testWidgets('couleurs : se tromper puis trouver ($taille)', (t) async {
+      for (final niveau in NiveauCouleur.values) {
+        await t.pumpWidget(const SizedBox());
+        await lancer(t, taille: taille);
+        await toucher(t, "J'apprends les couleurs");
+        await toucher(t, niveau.nom);
+        expect(voix.dits.last, combienReussir(niveau.unite));
+        await toucher(t, '10');
+
+        Future<void> choisir(String nom) async {
+          await t.tap(find.byKey(ValueKey('couleur-$nom')));
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull);
+        }
+
+        // La question lue : une couleur, ou les deux à mélanger.
+        final cle = niveau == NiveauCouleur.melange
+            ? voix.dits.sublist(voix.dits.length - 2).join(' + ')
+            : voix.dits.last;
+        final bonne = niveau.reponse(cle);
+        final proposees = [
+          for (final e in find.byType(Tuile).evaluate())
+            (e.widget as Tuile).nom!
+        ];
+        expect(proposees.length, 4);
+        final fausse = proposees.firstWhere((n) => n != bonne.nom);
+        voix.dits.clear();
+        await choisir(fausse);
+        expect(voix.dits.first, fausse);
+        expect(find.textContaining(fausse.toUpperCase()), findsWidgets);
+        await choisir(bonne.nom);
+        expect(voix.dits, contains(bonne.nom));
+        expect(progres.couleurs(niveau).niveau(cle), 0);
+        expect(find.byWidgetPredicate((w) => w is Tache && w.couleur == bonne),
+            findsNWidgets(2));
+        expect(t.getBottomLeft(find.text('Suivant')).dy,
+            lessThanOrEqualTo(taille.height),
+            reason: niveau.name);
+        await toucher(t, 'Suivant');
+
+        // Deviner une couleur choisie dans la liste.
+        final choisie = niveau.cles[1];
+        await toucher(t,
+            niveau == NiveauCouleur.melange ? 'Mes mélanges' : 'Mes couleurs');
+        await toucher(t, choisie.toUpperCase());
+        await choisir(niveau.reponse(choisie).nom);
+        expect(progres.couleurs(niveau).niveau(choisie), 1);
+      }
+    });
+  }
+
   testWidgets('tourner la tablette garde les lettres déjà écrites', (t) async {
     await ouvrir(t, Mode.ecrire, taille: const Size(1280, 800));
     await t.enterText(find.byType(TextField), 'a');
@@ -671,6 +730,7 @@ void main() {
   final matieres = {
     "J'apprends à lire": ['progres_facile', 'progres_ecrire'],
     "J'apprends à compter": ['compter_dix', 'compter_cent'],
+    "J'apprends les couleurs": ['couleurs_simple', 'couleurs_melange'],
     "J'apprends l'anglais": ['anglais_lire', 'anglais_ecrire'],
     "J'apprends l'espagnol": ['espagnol_lire', 'espagnol_ecrire'],
   };

@@ -86,7 +86,7 @@ class _EcranJeuState extends State<EcranJeu> with Partie {
         titre: titreDetail,
         nom: mode.nom,
         suivi: suivi,
-        image: (e) => Progres.mot(e).image,
+        dessin: (e) => Dessin(Progres.mot(e).image, taille: 38),
         legende: (e) => e.toUpperCase(),
         legendeColoree: (e) => lettresColorees(Progres.mot(e)),
       );

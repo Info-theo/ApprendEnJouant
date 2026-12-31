@@ -1,4 +1,5 @@
 import 'calculs.dart';
+import 'couleurs.dart';
 import 'donnees.dart';
 import 'langues.dart';
 
@@ -50,10 +51,15 @@ String objectifAtteint(int objectif, String unite) =>
 Set<String> _francais() => {
       for (final m in mots) m.texte,
       for (var n = 1; n <= 100; n++) '$n',
+      ...nomsCouleurs,
       ...felicitations,
       ...encouragements,
       toutAcquis,
-      for (final unite in ['mots', 'questions']) ...[
+      for (final unite in [
+        'mots',
+        'questions',
+        for (final n in NiveauCouleur.values) n.unite,
+      ]) ...[
         combienReussir(unite),
         // Moins de 10 quand il reste peu à apprendre.
         for (final n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 30, 50, 100])

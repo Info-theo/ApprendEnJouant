@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'calculs.dart';
+import 'couleurs.dart';
 import 'donnees.dart';
 import 'langues.dart';
 import 'progres.dart';
@@ -64,6 +65,12 @@ Color couleurNiveau(Niveau niveau) => switch (niveau) {
       Niveau.cent => const Color(0xFF8A5A00),
       Niveau.soustraction => const Color(0xFF6A45B0),
       Niveau.calcul => const Color(0xFF0E7C7B),
+    };
+
+Color couleurNiveauCouleur(NiveauCouleur niveau) => switch (niveau) {
+      NiveauCouleur.simple => couleurDe(Mode.debut),
+      NiveauCouleur.avance => const Color(0xFFB3306B),
+      NiveauCouleur.melange => couleurDe(Mode.moyen),
     };
 
 Color couleurLangue(NiveauLangue niveau) => switch (niveau) {

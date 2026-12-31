@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'calculs.dart';
+import 'couleurs.dart';
 import 'donnees.dart';
 import 'langues.dart';
 import 'suivi.dart';
@@ -42,7 +43,7 @@ enum Mode {
       };
 }
 
-/// Toute la progression : lecture, calcul et langues, séparée par
+/// Toute la progression : lecture, calcul, couleurs et langues, séparée par
 /// niveau.
 class Progres {
   Progres(SharedPreferences prefs, [Random? hasard])
@@ -54,6 +55,9 @@ class Progres {
     for (final n in Niveau.values) {
       _compter[n] = Suivi(prefs, 'compter_${n.name}',
           [for (final c in n.liste) c.cle], this.hasard);
+    }
+    for (final n in NiveauCouleur.values) {
+      _couleurs[n] = Suivi(prefs, 'couleurs_${n.name}', n.cles, this.hasard);
     }
     for (final l in Langue.values) {
       for (final n in NiveauLangue.values) {
@@ -72,10 +76,12 @@ class Progres {
   final Random hasard;
   final _lire = <Mode, Suivi>{};
   final _compter = <Niveau, Suivi>{};
+  final _couleurs = <NiveauCouleur, Suivi>{};
   final _langues = <(Langue, NiveauLangue), Suivi>{};
 
   Suivi lire(Mode mode) => _lire[mode]!;
   Suivi compter(Niveau niveau) => _compter[niveau]!;
+  Suivi couleurs(NiveauCouleur niveau) => _couleurs[niveau]!;
   Suivi langue(Langue langue, NiveauLangue niveau) =>
       _langues[(langue, niveau)]!;
 

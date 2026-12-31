@@ -3,7 +3,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'calculs.dart';
+import 'couleurs.dart';
 import 'ecran_compter.dart';
+import 'ecran_couleurs.dart';
 import 'ecran_detail.dart';
 import 'ecran_jeu.dart';
 import 'ecran_langue.dart';
@@ -37,7 +39,7 @@ class AppLire extends StatelessWidget {
       );
 }
 
-/// Page d'accueil : lire, compter ou apprendre une langue.
+/// Page d'accueil : le choix de la matière.
 class Accueil extends StatelessWidget {
   const Accueil({super.key, required this.progres, required this.voix});
   final Progres progres;
@@ -75,6 +77,12 @@ class Accueil extends StatelessWidget {
                   couleurNiveau(Niveau.dix),
                   () => _ouvrir(
                       context, MenuCompter(progres: progres, voix: voix))),
+              _Rubrique(
+                  "J'apprends les couleurs",
+                  '🎨',
+                  couleurNiveauCouleur(NiveauCouleur.melange),
+                  () => _ouvrir(
+                      context, MenuCouleurs(progres: progres, voix: voix))),
               for (final l in Langue.values)
                 _Rubrique(
                     l.titre,
@@ -155,6 +163,26 @@ class MenuCompter extends StatelessWidget {
               progres.compter(n),
               'questions',
               () => EcranCompter(niveau: n, progres: progres, voix: voix)),
+      ]);
+}
+
+class MenuCouleurs extends StatelessWidget {
+  const MenuCouleurs({super.key, required this.progres, required this.voix});
+  final Progres progres;
+  final Voix voix;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Menu(titre: "J'apprends les couleurs", voix: voix, jeux: [
+        for (final n in NiveauCouleur.values)
+          _Jeu(
+              n.nom,
+              n.aide,
+              n.image,
+              couleurNiveauCouleur(n),
+              progres.couleurs(n),
+              n.unite,
+              () => EcranCouleurs(niveau: n, progres: progres, voix: voix)),
       ]);
 }
 

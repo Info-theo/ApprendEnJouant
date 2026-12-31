@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:apprendalire/calculs.dart';
+import 'package:apprendalire/couleurs.dart';
 import 'package:apprendalire/donnees.dart';
 import 'package:apprendalire/langues.dart';
 import 'package:apprendalire/progres.dart';
@@ -266,6 +267,32 @@ void main() {
       expect(fichiers.keys.toSet(), attendus.toSet(), reason: langue.name);
       expect(fichiers.values.reduce(min), greaterThan(1500));
     }
+  });
+
+  test('couleurs : quatre réponses que l\'on distingue bien', () {
+    final hasard = Random(4);
+    for (final niveau in NiveauCouleur.values) {
+      expect(niveau.cles.toSet().length, niveau.cles.length);
+      for (final cle in niveau.cles) {
+        for (var i = 0; i < 40; i++) {
+          final choix = niveau.propositions(cle, hasard);
+          expect(choix.toSet().length, 4, reason: cle);
+          expect(choix, contains(niveau.reponse(cle)));
+          for (final a in choix) {
+            for (final b in choix.where((b) => b != a)) {
+              expect(a.distance(b), greaterThanOrEqualTo(150),
+                  reason: '${a.nom} et ${b.nom}');
+            }
+          }
+        }
+      }
+    }
+    expect(NiveauCouleur.melange.reponse('jaune + rouge').nom, 'orange');
+    expect(
+        NiveauCouleur.simple.cles
+            .toSet()
+            .intersection(NiveauCouleur.avance.cles.toSet()),
+        isEmpty);
   });
 
   test('langues : une seule bonne réponse parmi quatre', () {

@@ -96,7 +96,7 @@ class _EcranCompterState extends State<EcranCompter> with Partie {
         titre: titreDetail,
         nom: widget.niveau.nom,
         suivi: suivi,
-        image: (e) => _parCle[e]!.objet.image,
+        dessin: (e) => Dessin(_parCle[e]!.objet.image, taille: 38),
         legende: (e) => _parCle[e]!.compter ? '${_parCle[e]!.a}' : e,
       );
 

@@ -42,14 +42,15 @@ class EcranDetail extends StatelessWidget {
       required this.titre,
       required this.nom,
       required this.suivi,
-      required this.image,
+      required this.dessin,
       required this.legende,
       this.legendeColoree,
       this.toutMontrer = false,
       this.ecouter});
   final String titre, nom;
   final Suivi suivi;
-  final String Function(String) image, legende;
+  final Widget Function(String) dessin;
+  final String Function(String) legende;
 
   /// La même légende, avec les lettres en couleur.
   final InlineSpan Function(String)? legendeColoree;
@@ -134,7 +135,7 @@ class EcranDetail extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                   child: Column(children: [
-                    Dessin(image(e), taille: 38),
+                    dessin(e),
                     if (suite != null)
                       Text.rich(
                           TextSpan(children: [

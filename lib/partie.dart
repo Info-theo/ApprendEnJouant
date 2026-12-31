@@ -394,7 +394,8 @@ class Tuile extends StatelessWidget {
       required this.action,
       this.taille = 42,
       this.dessin = false,
-      this.nom});
+      this.nom,
+      this.enfant});
   final String texte;
   final bool refusee, bonne;
   final Color couleur;
@@ -405,6 +406,9 @@ class Tuile extends StatelessWidget {
 
   /// Ce que lit un lecteur d'écran à la place du dessin.
   final String? nom;
+
+  /// Montré à la place de [texte].
+  final Widget? enfant;
   final VoidCallback? action;
 
   @override
@@ -429,12 +433,12 @@ class Tuile extends StatelessWidget {
             child: Center(
               widthFactor: 1,
               heightFactor: 1,
-              child: dessin
+              child: dessin || enfant != null
                   ? Semantics(
                       label: nom,
                       child: Opacity(
                           opacity: refusee ? 0.35 : 1,
-                          child: Dessin(texte, taille: taille)))
+                          child: enfant ?? Dessin(texte, taille: taille)))
                   : Text(texte,
                       textAlign: TextAlign.center,
                       style: TextStyle(

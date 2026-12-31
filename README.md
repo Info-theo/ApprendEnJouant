@@ -1,6 +1,6 @@
 # J'apprends à lire et à compter
 
-Application Flutter pour enfants. La page d'accueil mène à la lecture, au calcul, à l'anglais ou à l'espagnol. Le menu de chaque matière permet de la remettre à zéro, sans toucher aux autres.
+Application Flutter pour enfants. La page d'accueil mène à la lecture, au calcul, aux couleurs, à l'anglais ou à l'espagnol. Le menu de chaque matière permet de la remettre à zéro, sans toucher aux autres.
 
 ## Lire (200 mots illustrés)
 
@@ -22,6 +22,14 @@ Toutes les lettres sont affichées en majuscules (dans `lib/donnees.dart`, les m
 - **Je soustrais** : 45 soustractions, les dessins enlevés sont barrés.
 
 Les questions sont dans `lib/calculs.dart`.
+
+## Couleurs
+
+- **Niveau 1 : Les couleurs** : 11 couleurs courantes. On entend le nom, on touche la bonne tache parmi 4.
+- **Niveau 2 : Plus de couleurs** : 14 couleurs comme magenta, cyan ou turquoise.
+- **Niveau 3 : Je mélange** : 18 mélanges de peinture, comme jaune + rouge = orange.
+
+Les couleurs et les mélanges sont dans `lib/couleurs.dart`. Deux couleurs trop proches ne sont jamais proposées ensemble.
 
 ## Anglais et espagnol
 
@@ -45,7 +53,7 @@ Le français et l'anglais sont enregistrés, sauf les additions et les soustract
 3. `powershell -ExecutionPolicy Bypass -File outils/enregistrer_voix.ps1 espagnol` ;
 4. mettre `enregistree: true` pour l'espagnol dans `lib/textes.dart`, et ajouter `assets/voix/espagnol/` dans `pubspec.yaml`.
 
-Relancer les étapes 2 et 3 après avoir changé un mot ou une phrase. Les enregistrements viennent des voix de Windows : vérifier leur licence avant de diffuser l'application plus largement.
+Relancer les étapes 2 et 3 après avoir changé un mot ou une phrase. Le français est lu par la voix Julie : ajouter `-Voix Julie`. Les enregistrements viennent des voix de Windows : vérifier leur licence avant de diffuser l'application plus largement.
 
 ## Règles du jeu
 
