@@ -27,6 +27,9 @@ class Suivi {
   /// Le dernier élément choisi par [suivant].
   String? get dernier => _recents.lastOrNull;
 
+  bool estRecent(String e) => _recents.contains(e);
+  bool estAcquis(String e) => niveau(e) >= seuilAcquis;
+
   int niveau(String e) => _niveaux[e] ?? 0;
 
   List<String> get aDecouvrir => elements.where((e) => niveau(e) == 0).toList();
@@ -53,10 +56,15 @@ class Suivi {
   /// Choisit le prochain élément, ou null si tout est acquis.
   ///
   /// [premiers] limite les nouveautés aux premières de la liste, pour aller du
-  /// plus facile au plus difficile. [prioritaires] sort plus souvent.
-  String? suivant({int? premiers, Set<String> prioritaires = const {}}) {
-    final decouvrir = aDecouvrir;
-    final enCours = reussis;
+  /// plus facile au plus difficile. [prioritaires] sort plus souvent. [parmi]
+  /// limite le choix à ces éléments.
+  String? suivant(
+      {int? premiers,
+      Set<String> prioritaires = const {},
+      Set<String>? parmi}) {
+    bool permis(String e) => parmi == null || parmi.contains(e);
+    final decouvrir = aDecouvrir.where(permis).toList();
+    final enCours = reussis.where(permis).toList();
     bool frais(String e) => !_recents.contains(e);
     final aRevoir = enCours.where(frais).toList();
     var nouveaux = decouvrir.where(frais).toList();
@@ -82,8 +90,13 @@ class Suivi {
       if (cibles.isNotEmpty) choix = cibles;
     }
     final e = choix[_hasard.nextInt(choix.length)];
+    choisir(e);
+    return e;
+  }
+
+  /// Retient que cet élément vient d'être proposé.
+  void choisir(String e) {
     _recents.add(e);
     if (_recents.length > 4) _recents.removeAt(0);
-    return e;
   }
 }

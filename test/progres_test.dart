@@ -5,6 +5,7 @@ import 'package:apprendalire/calculs.dart';
 import 'package:apprendalire/donnees.dart';
 import 'package:apprendalire/langues.dart';
 import 'package:apprendalire/progres.dart';
+import 'package:apprendalire/style.dart';
 import 'package:apprendalire/textes.dart';
 import 'package:apprendalire/verbes.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,9 +30,13 @@ void main() {
     for (final s in sons.values) {
       expect(mots.any((m) => m.son == s), isTrue, reason: s.lettres);
     }
-    expect(Mode.facile.liste.any((m) => m.son.compose), isFalse);
-    expect(Mode.facile.liste.map((m) => m.lettres).toSet(),
+    final questions = Mode.facile.questions;
+    expect(questions.any((m) => m.son.compose || m.avant.isEmpty), isFalse);
+    expect(questions.map((m) => m.lettres).toSet(),
         'abcdefgijklmnopqrstuvwxyz'.split('').toSet());
+    for (final q in questions) {
+      expect(mots.any((m) => m.texte == q.texte), isTrue, reason: q.texte);
+    }
   });
 
   test('niveau 1 : la première lettre, facile à entendre', () async {
@@ -71,7 +76,7 @@ void main() {
   test('les propositions contiennent une seule bonne réponse', () async {
     final p = await nouveau();
     for (final mode in [Mode.facile, Mode.moyen]) {
-      for (final m in mode.liste) {
+      for (final m in mode.questions) {
         final choix = p.propositions(mode, m);
         expect(choix.length, mode == Mode.facile ? 4 : 5);
         expect(choix.map((s) => s.lettres).toSet().length, choix.length);
@@ -101,6 +106,75 @@ void main() {
       expect(vus.values.toSet(), {3});
     });
   }
+
+  for (final mode in [Mode.debut, Mode.facile]) {
+    test('${mode.name} : toutes les lettres reviennent aussi souvent',
+        () async {
+      final p = await nouveau(5);
+      final cherchees = <String, int>{}, proposees = <String, int>{};
+      const tours = 460;
+      for (var i = 0; i < tours; i++) {
+        final m = p.suivant(mode)!;
+        cherchees[m.lettres] = (cherchees[m.lettres] ?? 0) + 1;
+        for (final s in p.propositions(mode, m)) {
+          proposees[s.lettres] = (proposees[s.lettres] ?? 0) + 1;
+        }
+      }
+      final lettres = mode.questions.map((m) => m.lettres).toSet();
+      printOnFailure('$cherchees\n$proposees');
+      expect(lettres.length, greaterThanOrEqualTo(21));
+      expect(cherchees.keys.toSet(), lettres);
+      final ecart = cherchees.values.reduce(max) - cherchees.values.reduce(min);
+      expect(ecart, lessThanOrEqualTo(2));
+      final moyenne = proposees.values.reduce((a, b) => a + b) / lettres.length;
+      for (final MapEntry(key: lettre, value: n) in proposees.entries) {
+        expect(n, inInclusiveRange(moyenne * 0.6, moyenne * 1.4),
+            reason: lettre);
+      }
+    });
+  }
+
+  test('un enfant qui réussit tout voit d\'abord toutes les lettres', () async {
+    final p = await nouveau(5);
+    for (final mode in [Mode.debut, Mode.facile]) {
+      final lettres = mode.questions.map((m) => m.lettres).toSet();
+      final vues = <String>{};
+      for (var i = 0; i < lettres.length + 4; i++) {
+        final m = p.suivant(mode)!;
+        vues.add(m.lettres);
+        p.lire(mode).reussir(m.texte);
+      }
+      expect(vues, lettres);
+    }
+  });
+
+  test('lettres muettes en gris, sons composés en couleur', () {
+    final [un, deux] = couleursSons;
+    const gris = grisMuet;
+    expect(couleursLettres(Progres.mot('chat')), [un, un, null, gris]);
+    expect(couleursLettres(Progres.mot('mouche')),
+        [null, un, un, deux, deux, gris]);
+    expect(couleursLettres(Progres.mot('sept')), [null, null, gris, null]);
+    for (final m in mots) {
+      for (final g in m.groupes) {
+        expect(g.fin, inInclusiveRange(g.debut + 1, m.texte.length));
+      }
+    }
+  });
+
+  test('les couleurs ne donnent pas la réponse', () {
+    for (final q in [...mots, for (final m in Mode.values) ...m.questions]) {
+      final couleurs = couleursLettres(q, cacher: true);
+      final debut = q.avant.length, fin = debut + q.lettres.length;
+      expect(couleurs.sublist(debut, fin), everyElement(isNull),
+          reason: q.texte);
+      // Au niveau 2, ni lettre muette ni son composé (sauf le q de « qu »).
+      if (Mode.facile.questions.contains(q) && q.lettres != 'q') {
+        expect(couleursLettres(q)[debut], isNull,
+            reason: '${q.avant}[${q.lettres}]');
+      }
+    }
+  });
 
   test('ou, on, an, ai sont toujours proposés ensemble', () async {
     final p = await nouveau();

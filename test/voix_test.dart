@@ -141,10 +141,20 @@ void main() {
     expect(voix.voixUtilisee(Parler.francais), isNull);
   });
 
-  test('sans aucune voix, tout le français est enregistré', () async {
+  test('sans aucune voix, on joue l\'enregistrement, sauf pour les calculs',
+      () async {
     await preparer(voixInstallees: []);
-    await voix.dire(['3 plus 2, ça fait combien ?']);
-    expect(voix.joues, ['voix/francais/3_plus_2_ca_fait_combien.mp3']);
+    await voix.dire(['3 plus 2, ça fait combien ?', 'Combien de chats ?']);
+    expect(voix.joues, ['voix/francais/combien_de_chats.mp3']);
+  });
+
+  test('les calculs sont lus par l\'appareil, même en voix enregistrée',
+      () async {
+    final navigateur =
+        await preparer(reglages: {'voix_francais': Voix.enregistree});
+    await voix.dire(['5 moins 2 égale 3', 'BRAVO']);
+    expect(navigateur.finis, ['5 moins 2 égale 3']);
+    expect(voix.joues, ['voix/francais/bravo.mp3']);
   });
 
   test('le choix du parent est suivi et gardé', () async {

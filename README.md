@@ -7,7 +7,9 @@ Application Flutter pour enfants. La page d'accueil mène à la lecture, au calc
 Toutes les lettres sont affichées en majuscules (dans `lib/donnees.dart`, les mots restent en minuscules).
 
 - **Niveau 1 : Je débute** : trouver la première lettre du mot, parmi 3. Seuls les mots dont la première lettre s'entend bien sont proposés.
-- **Niveau 2 : Je maîtrise** : 100 mots, une lettre à trouver parmi 4.
+- **Niveau 2 : Je maîtrise** : 167 mots, une lettre à trouver parmi 4, jamais la première.
+
+  Aux niveaux 1 et 2, on choisit d'abord la lettre, puis un mot qui la contient : toutes les lettres reviennent aussi souvent. Les lettres à trouver au niveau 2 sont en majuscules dans `lib/donnees.dart`.
 - **Niveau 3 : Je sais presque lire** : les 200 mots, avec aussi ch, on, ou, an, ill... Les sons ou, on, an/en et ai reviennent le plus souvent et sont proposés ensemble.
 - **Niveau 4 : Je sais lire** : les 200 mots à écrire en entier.
 
@@ -29,14 +31,14 @@ Les 200 mots de la lecture et 40 verbes (`lib/verbes.dart`), des plus courts aux
 - **Niveau 2 : Je lis** : voir le dessin et trouver le bon mot parmi 4.
 - **Niveau 3 : J'écris** : écrire le mot en entier.
 
-Dans *Mes mots*, on touche un dessin pour entendre le mot.
+Dans *Mes mots*, le haut-parleur fait entendre le mot.
 Les traductions sont dans `lib/anglais.dart` et `lib/espagnol.dart`.
 
 ## Voix
 
 L'application lit avec la voix de l'appareil. S'il n'en a pas, ou si elle ne répond pas, elle joue les enregistrements de `assets/voix`. **Régler les voix**, sur l'accueil, permet de choisir une autre voix de l'appareil ou la voix enregistrée, langue par langue.
 
-Le français et l'anglais sont enregistrés. L'espagnol ne l'est pas encore : sans voix espagnole sur l'appareil, il reste muet. Pour l'enregistrer :
+Le français et l'anglais sont enregistrés, sauf les additions et les soustractions, lues seulement par la voix de l'appareil. L'espagnol ne l'est pas encore : sans voix espagnole sur l'appareil, il reste muet. Pour l'enregistrer :
 
 1. ajouter la voix « Espagnol (Espagne) » dans Windows ;
 2. `dart run outils/textes.dart espagnol` ;
@@ -46,6 +48,10 @@ Le français et l'anglais sont enregistrés. L'espagnol ne l'est pas encore : sa
 Relancer les étapes 2 et 3 après avoir changé un mot ou une phrase. Les enregistrements viennent des voix de Windows : vérifier leur licence avant de diffuser l'application plus largement.
 
 ## Règles du jeu
+
+En lecture, les lettres muettes sont en gris et les sons composés (ch, ou, on, gn...) en couleur. Les lettres à trouver ne se colorent qu'après la réponse. Le découpage des mots est dans `lib/donnees.dart`.
+
+Dans *Mes mots* (ou *Mes nombres*), on touche un dessin pour le deviner.
 
 Avant de jouer, l'enfant choisit 10, 30, 50 ou 100 réussites. Il peut ensuite continuer jusqu'à ce que tout soit acquis.
 

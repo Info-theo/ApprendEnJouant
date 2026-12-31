@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'calculs.dart';
+import 'donnees.dart';
 import 'langues.dart';
 import 'progres.dart';
 
@@ -14,6 +15,40 @@ const vertClair = Color(0xFFD6F3E2);
 const rouge = Color(0xFFC23A28);
 const rougeClair = Color(0xFFFDE1DC);
 const jaune = Color(0xFFFFC93C);
+const grisMuet = Color(0xFF7C8294);
+const couleursSons = [Color(0xFFC2187A), Color(0xFF0B74C4)];
+
+/// La couleur de chaque lettre du mot : gris pour une lettre muette, une autre
+/// couleur pour un son composé, null pour les autres. Deux sons composés qui se
+/// suivent (ch-ou) n'ont pas la même couleur. Avec [cacher], rien ne trahit les
+/// lettres que l'enfant doit encore trouver.
+List<Color?> couleursLettres(Mot mot, {bool cacher = false}) {
+  final couleurs = List<Color?>.filled(mot.texte.length, null);
+  final debut = mot.avant.length, fin = debut + mot.lettres.length;
+  Groupe? precedent;
+  var son = 0;
+  for (final g in mot.groupes) {
+    if (cacher && g.debut < fin && g.fin > debut) continue;
+    if (!g.muet) {
+      son = precedent != null && precedent.fin == g.debut ? 1 - son : 0;
+      precedent = g;
+    }
+    couleurs.fillRange(g.debut, g.fin, g.muet ? grisMuet : couleursSons[son]);
+  }
+  return couleurs;
+}
+
+/// Une partie du mot en majuscules, avec ses couleurs.
+TextSpan lettresColorees(Mot mot,
+    {int debut = 0, int? fin, bool cacher = false}) {
+  final couleurs = couleursLettres(mot, cacher: cacher);
+  return TextSpan(children: [
+    for (var i = debut; i < (fin ?? mot.texte.length); i++)
+      TextSpan(
+          text: mot.texte[i].toUpperCase(),
+          style: TextStyle(color: couleurs[i])),
+  ]);
+}
 
 Color couleurDe(Mode mode) => switch (mode) {
       Mode.debut => const Color(0xFF1F6FB2),

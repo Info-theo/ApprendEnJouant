@@ -49,8 +49,9 @@ class _EcranCompterState extends State<EcranCompter> with Partie {
   String get titreDetail => 'Mes nombres';
 
   @override
-  String? poser() {
-    final cle = suivi.suivant(premiers: 6);
+  String? poser([String? choisie]) {
+    if (choisie != null) suivi.choisir(choisie);
+    final cle = choisie ?? suivi.suivant(premiers: 6);
     if (cle == null) return null;
     _calcul = _parCle[cle]!;
     _refuses.clear();

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Page;
 
+import 'ecran_detail.dart';
 import 'objectif.dart';
 import 'recompense.dart';
 import 'style.dart';
@@ -28,9 +29,10 @@ mixin Partie<T extends StatefulWidget> on State<T> {
   /// Largeur d'écran à partir de laquelle les réponses vont à droite.
   double get largeurDeuxColonnes => 600;
 
-  /// Prépare la question suivante (message compris) et la prononce.
+  /// Prépare la question suivante (message compris) et la prononce. Avec
+  /// [choisie], c'est la question que l'enfant a touchée dans la liste.
   /// Renvoie sa clé dans [suivi], ou null si tout est acquis.
-  String? poser();
+  String? poser([String? choisie]);
   Widget enonce(BuildContext context);
   Widget reponses(BuildContext context);
   Widget detail();
@@ -81,12 +83,12 @@ mixin Partie<T extends StatefulWidget> on State<T> {
         _suivante();
       });
 
-  void _suivante() {
+  void _suivante([String? choisie]) {
     _annulerSuite();
     tour++;
     trouve = false;
     _fete = false;
-    _cle = poser();
+    _cle = poser(choisie);
     _montrer(_cleEntete);
     if (_cle == null) voix.dire([toutAcquis]);
   }
@@ -181,11 +183,16 @@ mixin Partie<T extends StatefulWidget> on State<T> {
 
   Future<void> _voirDetail() async {
     _annulerSuite();
-    final efface = await Navigator.of(context)
-        .push(MaterialPageRoute<bool>(builder: (_) => detail()));
+    final retour = await Navigator.of(context)
+        .push(MaterialPageRoute<RetourDetail>(builder: (_) => detail()));
     if (!mounted) return;
-    if (efface == true) {
+    if (retour is Efface) {
       setState(_nouvellePartie);
+    } else if (retour is Choisi) {
+      setState(() {
+        _etape = _Etape.jeu;
+        _suivante(retour.element);
+      });
     } else if (trouve && _etape == _Etape.jeu) {
       _programmerSuite();
     }

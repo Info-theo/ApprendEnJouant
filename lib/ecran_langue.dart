@@ -59,8 +59,9 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
   void _ecouter() => _dire([_mot.texte]);
 
   @override
-  String? poser() {
-    final texte = suivi.suivant(premiers: 12);
+  String? poser([String? choisie]) {
+    if (choisie != null) suivi.choisir(choisie);
+    final texte = choisie ?? suivi.suivant(premiers: 12);
     if (texte == null) return null;
     _mot = langue.mot(texte);
     _refuses.clear();

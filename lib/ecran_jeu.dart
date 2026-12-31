@@ -48,8 +48,10 @@ class _EcranJeuState extends State<EcranJeu> with Partie {
   double get largeurDeuxColonnes => mode == Mode.ecrire ? 1000 : 600;
 
   @override
-  String? poser() {
-    final mot = widget.progres.suivant(mode);
+  String? poser([String? choisie]) {
+    final mot = choisie == null
+        ? widget.progres.suivant(mode)
+        : widget.progres.choisi(mode, choisie);
     if (mot == null) return null;
     _mot = mot;
     _refuses.clear();
@@ -86,6 +88,7 @@ class _EcranJeuState extends State<EcranJeu> with Partie {
         suivi: suivi,
         image: (e) => Progres.mot(e).image,
         legende: (e) => e.toUpperCase(),
+        legendeColoree: (e) => lettresColorees(Progres.mot(e)),
       );
 
   @override
@@ -114,10 +117,17 @@ class _EcranJeuState extends State<EcranJeu> with Partie {
               label: trouve ? _mot.texte : 'Mot à compléter',
               excludeSemantics: true,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(_mot.avant.toUpperCase(), style: Trou.style),
+                Text.rich(
+                    lettresColorees(_mot,
+                        fin: _mot.avant.length, cacher: !trouve),
+                    style: Trou.style),
                 Trou(_mot.lettres.toUpperCase(),
                     plein: trouve, couleur: couleur),
-                Text(_mot.apres.toUpperCase(), style: Trou.style),
+                Text.rich(
+                    lettresColorees(_mot,
+                        debut: _mot.avant.length + _mot.lettres.length,
+                        cacher: !trouve),
+                    style: Trou.style),
               ]),
             ),
           ),
@@ -130,6 +140,7 @@ class _EcranJeuState extends State<EcranJeu> with Partie {
           key: ValueKey(tour),
           cible: _mot.texte,
           lettresEnPlus: lettresSpeciales,
+          couleurs: couleursLettres(_mot),
           couleur: couleur,
           relire: () => voix.dire([_mot.texte]),
           informer: (texte) => setState(() => message = texte),

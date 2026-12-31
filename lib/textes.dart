@@ -18,10 +18,17 @@ enum Parler {
   /// Codes de langue acceptés, du préféré au moins bon.
   final List<String> codes;
 
-  /// Vrai si tous les [textes] ont leur enregistrement dans assets/voix.
+  /// Vrai si les [textes] ont leur enregistrement dans assets/voix.
   final bool enregistree;
 
-  /// Tout ce que l'application peut dire dans cette langue.
+  static final _textes = {for (final l in values) l: l.textes};
+
+  /// Vrai si ce texte précis est enregistré.
+  bool estEnregistre(String texte) =>
+      enregistree && _textes[this]!.contains(texte);
+
+  /// Les textes à enregistrer : tout ce qui est dit dans cette langue, sauf les
+  /// additions et les soustractions, laissées à la voix de l'appareil.
   Set<String> get textes => switch (this) {
         francais => _francais(),
         anglais => {for (final m in Langue.anglais.liste) m.texte},
@@ -53,7 +60,8 @@ Set<String> _francais() => {
           objectifAtteint(n, unite),
       ],
       for (final niveau in Niveau.values)
-        for (final c in niveau.liste) ...[c.question, c.reponse],
+        for (final c in niveau.liste)
+          if (c.compter) ...[c.question, c.reponse],
     };
 
 const _accents = {

@@ -132,14 +132,17 @@ class Voix extends ChangeNotifier {
         for (final texte in textes) (Parler.francais, texte),
       ]) {
         if (demande != _demande) return;
-        final voix = voixUtilisee(l);
+        final enregistre = l.estEnregistre(texte);
+        // Sans enregistrement, seule la voix de l'appareil peut le lire.
+        final voix = voixUtilisee(l) ??
+            (enregistre ? null : voixAppareil(l).firstOrNull);
         if (voix != null) {
           final lu = await _parler(voix, texte);
           if (demande != _demande) return;
           _echecs[l] = lu ? 0 : (_echecs[l] ?? 0) + 1;
           if (lu) continue;
         }
-        if (l.enregistree) await jouer(l.fichier(texte));
+        if (enregistre) await jouer(l.fichier(texte));
       }
     } catch (e) {
       debugPrint('Lecture impossible : $e');

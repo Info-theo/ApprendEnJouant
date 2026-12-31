@@ -87,9 +87,9 @@ $transcodeur = New-Object Windows.Media.Transcoding.MediaTranscoder
 foreach ($ligne in $lignes) {
   $fichier, $texte = $ligne.Split("`t")
   $nom = Split-Path $fichier -Leaf
-  # En majuscules, une voix pourrait epeler ; le « s » de « 2 plus 3 » s'entend.
+  # En majuscules, une voix pourrait epeler.
   $dit = if ($speciaux.ContainsKey($texte)) { $speciaux[$texte] } else {
-    $texte.ToLower().Replace(' plus ', ' plusse ')
+    $texte.ToLower()
   }
   $vitesse = if ($texte.Contains(' ')) { '-10%' } else { 'slow' }
   $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='$code'><prosody rate='$vitesse'>$dit</prosody></speak>"

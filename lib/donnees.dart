@@ -44,7 +44,7 @@ class Mot {
   /// Premières lettres dont le son s'entend bien : ni « ch », ni « ph », ni
   /// le « c » de citron ou le « g » de girafe.
   static final _debutFacile = RegExp(
-      '^(?:[bdfjklmnrstvz]|p(?!h)|c(?=[aâoœurl])|g(?=[aâorl])|a(?=[bnrv])|o(?=[lrs])|us)');
+      '^(?:[bdfjklmnqrstvwyz]|p(?!h)|c(?=[aâoœurl])|g(?=[aâorl])|a(?=[bnrv])|o(?=[lrs])|us)');
 
   /// Le même mot avec sa première lettre à trouver, ou null si elle est
   /// difficile à entendre.
@@ -52,8 +52,94 @@ class Mot {
       ? Mot('[${texte[0]}]${texte.substring(1)}', image)
       : null;
 
+  /// Le même mot avec, chaque fois, une autre lettre à trouver que la
+  /// première (niveau 2).
+  late final List<Mot> milieux = [
+    for (final (i, c) in (_lettresDuMilieu[texte] ?? '').split('').indexed)
+      if (c != texte[i])
+        Mot('${texte.substring(0, i)}[${texte[i]}]${texte.substring(i + 1)}',
+            image)
+  ];
+
+  /// Où sont les lettres muettes et les sons composés du mot.
+  late final List<Groupe> groupes = [
+    for (final (i, m) in RegExp(r'\((\w+)\)|\{([^}]+)\}')
+        .allMatches(_decoupage[texte] ?? '')
+        .indexed)
+      // Avant ce groupe, 2 signes de plus par groupe précédent.
+      Groupe(m.start - 2 * i, m.end - 2 * i - 2, muet: m[1] != null)
+  ];
+
   Son get son => sons[_cle ?? lettres]!;
 }
+
+/// Des lettres qui se suivent : muettes, ou qui font ensemble un seul son.
+class Groupe {
+  const Groupe(this.debut, this.fin, {required this.muet});
+  final int debut, fin;
+  final bool muet;
+}
+
+/// Entre parenthèses les lettres muettes, entre accolades les sons composés.
+const _motsDecoupes = '''
+ananas avoca(t) arc lama banan(e) bus rob(e) biber{on} bébé arbr(e)
+carott(e) canar(d) crab(e) crocodil(e) cactus sac escargo(t) cami{on} koala
+ski k{an}g{ou}r{ou} coq c{in}q citr{on} cer(f) p{ou}c(e) glac(e)
+pr{in}cess(e) dé dinos{au}r(e) drag{on} salad(e) dix renar(d) mel{on}
+ceris(e) frit(es) fromag(e) giraf(e) f{ou}rmi fusé(e) gar(e) gor{ill}(e)
+tigr(e) piano li(t) biscui(t) s{ou}ri(s) ju(s) judo j{ou}rnal li{on} livr(e)
+vélo m{ou}{ch}(e) tomat(e) miel maïs nuag(e) n{eu}f n{in}ja moto robo(t)
+oliv(e) os pizza pomm(e) port(e) plum(e) pie(d) ra(t) ri(z) tract{eu}r
+ros(e) serp{en}(t) sav{on} sel se(p)t tortu(e) télévisi{on} tr{oi}(s) lun(e)
+lug(e) usin(e) lunett(es) avi{on} valis(e) volc{an} viol{on} kiwi wag{on}
+s{an}dwi{ch} taxi box(e) saxo{ph}on(e) yoyo yoga zèbr(e) zéro lézar(d)
+{ch}a(t) {ch}ocola(t) va{ch}(e) {ch}eval b{ou}{ch}(e) para{ch}ut(e) {ou}rs
+l{ou}(p) p{ou}l(e) hib{ou} m{ou}t{on} c{ou}ronn(e) ball{on} co{ch}{on}
+cray{on} p{on}(t) b{on}b{on} tr{om}pett(e) p{om}pi{er} p{an}da g{an}(t)
+f{an}tôm(e) j{am}b(e) {am}p{ou}l(e) d{en}(t) t{en}t(e) lap{in} sap{in}
+p{in}g{ou}{in} p{ain} m{ain} tr{ain} {ch}{ien} magic{ien} p{oi}r(e)
+p{oi}ss{on} ét{oi}l(e) v{oi}tur(e) f{ill}(e) {ch}en{ill}(e) pap{ill}{on}
+gren{ouill}(e) citr{ouill}(e) sol{eil} rév{eil} ab{eill}(e) or{eill}(e)
+méd{aill}(e) écur{euil} f{euill}(e) f{eu} bl{eu} fl{eu}r {œu}f c{œu}r
+d{au}{ph}{in} {ch}{au}ssett(e) bat{eau} gât{eau} cad{eau} {ch}ât{eau}
+{oi}s{eau} élé{ph}{an}(t) télé{ph}on(e) {ph}o{qu}(e) m{on}ta{gn}(e)
+{ch}{am}pi{gn}{on} ar{ai}{gn}é(e) clé écol(e) pani{er} palmi{er} n{ez}
+{ch}èvr(e) planèt(e) sirèn(e) pê{ch}(e) fêt(e) fenêtr(e) bal{ai} l{ai}(t)
+{ch}{ai}s(e) bal{ei}n(e) p{ou}l{et} re{qu}{in} perro{qu}{et} {qu}atr(e)
+{gu}itar(e) ba{gu}(e) ba{gu}ett(e) s{in}g(e) b{ou}gi(e) cr{oi}ss{an}(t)
+p{ou}ss{in} garç{on} glaç{on} m{ai}s{on} fr{ai}s(e) cis{eau}(x) r{ai}s{in}
+''';
+
+final _decoupage = {
+  for (final m in _motsDecoupes.trim().split(RegExp(r'\s+')))
+    m.replaceAll(RegExp('[(){}]'), ''): m
+};
+
+/// Les lettres à trouver au niveau 2, en majuscules : jamais la première, ni une
+/// lettre muette ou double, ni un morceau de son composé (ch, on, ou, ai...).
+const _motsDuNiveau2 = '''
+aNANAs aVOCAt aRC lAMA bANANe bUS rOBe bIBERon béBé aRBRe cAROtte cANARd
+cRABe cROCODILe cACTUS sAC eSCARGOt cAMion koaLA sKI kanGouRou cOQ cinQ
+cITRon gLAce pRincesse dINOsauRe dRAGon sALADe dIx rENARd mELon cERIse
+fRITes fROMAge gIRAFe fouRMI fUsée gARe gORille tIGRe piaNO lIt bISCuit
+souRIs jUs jUDO jouRNAL lIVRe véLO tOMATe mieL maïS neuF ninJA mOTO rOBOt
+oLIVe oS pIzzA pORTe pLUMe rAt rIz tRACTeur rOse serPent sAVon seL tORTue
+téLéVIsion tRois lUNe lUge usINe lUNettes aVion vALIse vOLCan vioLon kIWI
+wAGon sandWIch tAXI bOXe sAXOphONe yoYo yoGA zèBRe zéRO léZARd chAt
+chOCOLAt vAche chEVAL pARAchUTe ourS pouLe hIBou mouTon couRonne bAllon
+cOchon cRaYon bonBon tRomPette pomPier panDA fanTôMe jamBe amPouLe tenTe
+lAPin sAPin pinGouin tRain mAgIcien poiRe éToiLe voiTURe chENille pAPillon
+gRENouille cITRouille sOLeil réVeil aBeille oReille méDaille éCUReuil bLeu
+fLeuR œuF cœuR bATeau gâTeau cADeau châTeau éLéphant téLéphONe phOQue
+monTAgne chamPIgnon aRaignée cLé éCOLe pANier pALMier chèVRe pLANèTe
+sIRèNe fêTe fENêTRe bALai bALeiNe pouLet reQuin perrOQuet quaTRe guiTARe
+bAgue bAguette cRoissant gArçon gLAçon fRaise cIseaux
+''';
+
+final _lettresDuMilieu = {
+  for (final m in _motsDuNiveau2.trim().split(RegExp(r'\s+')))
+    m.toLowerCase(): m
+};
 
 const sons = <String, Son>{
   'a': Son('a', 'a', voyelle: true),

@@ -25,6 +25,7 @@ class JeuEcrire extends StatefulWidget {
       {super.key,
       required this.cible,
       this.lettresEnPlus = const [],
+      this.couleurs,
       required this.couleur,
       this.relire,
       required this.informer,
@@ -35,6 +36,9 @@ class JeuEcrire extends StatefulWidget {
 
   /// Rangée de lettres accentuées, s'il en faut.
   final List<String> lettresEnPlus;
+
+  /// Couleur de chaque lettre, montrée quand le mot est juste.
+  final List<Color?>? couleurs;
   final Color couleur;
 
   /// Redit le mot après une erreur, si la langue est lue.
@@ -193,7 +197,11 @@ class _JeuEcrireState extends State<JeuEcrire> {
               style: TextStyle(
                   fontSize: 36,
                   fontWeight: FontWeight.bold,
-                  color: _corrige ? couleur : encre)),
+                  color: _gagne && widget.couleurs != null
+                      ? widget.couleurs![i] ?? encre
+                      : _corrige
+                          ? couleur
+                          : encre)),
         ),
       ),
     );

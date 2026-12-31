@@ -8,6 +8,7 @@ import 'package:apprendalire/main.dart';
 import 'package:apprendalire/partie.dart';
 import 'package:apprendalire/progres.dart';
 import 'package:apprendalire/recompense.dart';
+import 'package:apprendalire/style.dart';
 import 'package:apprendalire/suivi.dart';
 import 'package:apprendalire/textes.dart';
 import 'package:apprendalire/voix.dart';
@@ -74,13 +75,19 @@ void main() {
     await toucher(t, '$objectif');
   }
 
-  Mot motAffiche() => mots
-      .where((m) => m.texte == voix.dits.last)
-      .expand((m) => [m, ...m.variantes])
-      .firstWhere((m) =>
-          find.text(m.avant.toUpperCase()).evaluate().isNotEmpty &&
-              find.text(m.apres.toUpperCase()).evaluate().isNotEmpty ||
-          find.byType(TextField).evaluate().isNotEmpty);
+  /// La question posée, lue à l'écran.
+  Mot motAffiche() {
+    final trou = find.byType(Trou).evaluate();
+    if (trou.isEmpty) return Progres.mot(voix.dits.last);
+    final cache = (trou.single.widget as Trou).texte.toLowerCase();
+    final [avant, apres] = [
+      for (final e in find.byType(Text).evaluate())
+        if ((e.widget as Text).style == Trou.style)
+          (e.widget as Text).textSpan!.toPlainText().toLowerCase()
+    ];
+    expect('$avant$cache$apres', voix.dits.last);
+    return Mot('$avant[$cache]$apres', Progres.mot(voix.dits.last).image);
+  }
 
   testWidgets('la bonne lettre envoie le mot dans Réussi', (t) async {
     await ouvrir(t, Mode.facile);
@@ -123,7 +130,9 @@ void main() {
 
   testWidgets('la récompense change, et fait la fête quand le mot est acquis',
       (t) async {
-    await ouvrir(t, Mode.facile, objectif: 30);
+    await ouvrir(t, Mode.facile, objectif: 30, debut: {
+      for (final (i, m) in Mode.facile.liste.indexed) m.texte: i % 3,
+    });
     final fetes = <int>[];
     var precedente = '';
     for (var i = 0; i < 12; i++) {
@@ -139,7 +148,7 @@ void main() {
       if (acquis) fetes.add(i);
       await toucher(t, 'Suivant');
     }
-    expect(fetes, isNotEmpty);
+    expect(fetes.length, inExclusiveRange(0, 12));
   });
 
   testWidgets('à 10 mots réussis, on félicite et on peut continuer', (t) async {
@@ -392,7 +401,11 @@ void main() {
           expect(progres.langue(langue, niveau).niveau(second), 1);
           await toucher(t, 'Mes mots');
           if (voix.parle(langue.parler)) {
-            await toucher(t, 'BEAR');
+            final son = find.byTooltip('Écouter BEAR');
+            await t.ensureVisible(son);
+            await t.pumpAndSettle();
+            await t.tap(son);
+            await t.pumpAndSettle();
             expect(voix.dits.last, 'bear');
           } else {
             expect(find.text('NIÑO'), findsOneWidget);
@@ -475,8 +488,13 @@ void main() {
     final mot = Langue.espagnol.mot(voix.dits.last);
     expect(find.text('Écouter'), findsOneWidget);
     await toucher(t, 'Mes mots');
-    await toucher(t, 'OSO');
+    final son = find.byTooltip('Écouter OSO');
+    await t.ensureVisible(son);
+    await t.pumpAndSettle();
+    await t.tap(son);
+    await t.pumpAndSettle();
     expect(voix.dits.last, 'oso');
+    expect(find.text('Mes mots'), findsOneWidget);
     expect(mot.francais, isNotEmpty);
   });
 
@@ -545,6 +563,88 @@ void main() {
     expect(voix.dits, [m.texte]);
   });
 
+  testWidgets('niveau 2 : jamais la première lettre', (t) async {
+    await ouvrir(t, Mode.facile, objectif: 30);
+    for (var i = 0; i < 15; i++) {
+      final m = motAffiche();
+      expect(m.avant, isNotEmpty);
+      await toucher(t, m.lettres.toUpperCase());
+      await toucher(t, 'Suivant');
+    }
+  });
+
+  testWidgets('Mes mots : toucher un mot pour le deviner', (t) async {
+    await lancer(t);
+    await toucher(t, "J'apprends à lire");
+    for (final mode in Mode.values) {
+      await toucher(t, mode.nom);
+      // Même avant d'avoir choisi un objectif.
+      await toucher(t, 'Mes mots');
+      await toucher(t, Progres.mot('tomate').image);
+      expect(voix.dits.last, 'tomate', reason: mode.name);
+      if (mode == Mode.ecrire) {
+        await t.enterText(find.byType(TextField), 'tomate');
+        await toucher(t, 'Valider');
+      } else {
+        await toucher(t, motAffiche().lettres.toUpperCase());
+      }
+      expect(progres.lire(mode).reussis, ['tomate'], reason: mode.name);
+      await toucher(t, 'Suivant');
+      expect(voix.dits.last, isNot('tomate'));
+      await toucher(t, 'Retour');
+    }
+  });
+
+  testWidgets('écrire : les couleurs arrivent quand le mot est juste',
+      (t) async {
+    await ouvrir(t, Mode.ecrire);
+    await toucher(t, 'Mes mots');
+    await toucher(t, Progres.mot('chat').image);
+    Color? couleur(String lettre) =>
+        t.widget<Text>(find.text(lettre).first).style!.color;
+    await t.enterText(find.byType(TextField), 'chat');
+    await t.pump();
+    expect(couleur('T'), encre);
+    await toucher(t, 'Valider');
+    expect(couleur('C'), couleursSons[0]);
+    expect(couleur('A'), encre);
+    expect(couleur('T'), grisMuet);
+  });
+
+  testWidgets('deviner un mot compte dans la partie en cours', (t) async {
+    await ouvrir(t, Mode.debut);
+    await toucher(t, 'Mes mots');
+    await toucher(t, Progres.mot('lama').image);
+    await toucher(t, 'L');
+    expect(find.text('1 sur 10'), findsOneWidget);
+  });
+
+  testWidgets('revoir un mot quand tout est acquis', (t) async {
+    await lancer(t, debut: {
+      'anglais_lire':
+          jsonEncode({for (final m in Langue.anglais.liste) m.texte: 3}),
+      'compter_dix': jsonEncode({for (final c in Niveau.dix.liste) c.cle: 3}),
+    });
+    await toucher(t, Langue.anglais.titre);
+    await toucher(t, 'Niveau 2 : Je lis');
+    expect(find.text('Tout est acquis !'), findsOneWidget);
+    await toucher(t, 'Mes mots');
+    await toucher(t, Langue.anglais.mot('cat').image);
+    expect(voix.dits.last, 'cat');
+    await toucher(t, 'CAT');
+    await toucher(t, 'Suivant');
+    expect(find.text('Tout est acquis !'), findsOneWidget);
+    await toucher(t, 'Retour');
+    await toucher(t, 'Accueil');
+
+    await toucher(t, "J'apprends à compter");
+    await toucher(t, Niveau.dix.nom);
+    await toucher(t, 'Mes nombres');
+    await toucher(t, '7');
+    expect(find.byKey(const ValueKey('dessin6')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dessin7')), findsNothing);
+  });
+
   testWidgets('tourner la tablette garde les lettres déjà écrites', (t) async {
     await ouvrir(t, Mode.ecrire, taille: const Size(1280, 800));
     await t.enterText(find.byType(TextField), 'a');
@@ -595,10 +695,14 @@ void main() {
       (t) async {
     await lancer(t, debut: {'progres_facile': '{"bus":2}'});
     await toucher(t, "J'apprends à lire");
-    expect(find.text('0 acquis, 1 réussis sur 100 mots'), findsOneWidget);
+    expect(
+        find.text('0 acquis, 1 réussis sur ${Mode.facile.liste.length} mots'),
+        findsOneWidget);
     await toucher(t, 'Recommencer cette matière à zéro');
     await toucher(t, 'Effacer');
-    expect(find.text('0 acquis, 0 réussis sur 100 mots'), findsOneWidget);
+    expect(
+        find.text('0 acquis, 0 réussis sur ${Mode.facile.liste.length} mots'),
+        findsOneWidget);
     expect(progres.lire(Mode.facile).niveau('bus'), 0);
   });
 }
