@@ -3,6 +3,7 @@ import 'dart:math';
 import 'anglais.dart';
 import 'donnees.dart';
 import 'espagnol.dart';
+import 'textes.dart';
 import 'verbes.dart';
 
 /// Un mot étranger, avec le mot français et son dessin.
@@ -15,20 +16,16 @@ class MotEtranger {
 enum Langue {
   // Les noms anglais, espagnol servent à enregistrer la progression : ne pas
   // les changer.
-  anglais("J'apprends l'anglais", 'en anglais', '🇬🇧', enAnglais,
-      parlee: true),
-  espagnol("J'apprends l'espagnol", 'en espagnol', '🇪🇸', enEspagnol,
-      parlee: false);
+  anglais("J'apprends l'anglais", 'en anglais', '🇬🇧', enAnglais),
+  espagnol("J'apprends l'espagnol", 'en espagnol', '🇪🇸', enEspagnol);
 
-  const Langue(this.titre, this.enLangue, this.image, this.traductions,
-      {required this.parlee});
+  const Langue(this.titre, this.enLangue, this.image, this.traductions);
   final String titre, enLangue, image;
 
   /// Le mot étranger de chaque mot français.
   final Map<String, String> traductions;
 
-  /// Vrai si les mots sont enregistrés dans assets, et donc lus à l'enfant.
-  final bool parlee;
+  Parler get parler => Parler.values.byName(name);
 
   static final _listes = {for (final l in values) l: l._trier()};
   static final _parTexte = {
@@ -78,18 +75,19 @@ enum NiveauLangue {
   const NiveauLangue(this._image);
   final String _image;
 
-  String image(Langue langue) =>
-      this == ecouter && !langue.parlee ? '👀' : _image;
+  /// [parlee] : cet appareil peut lire les mots de la langue.
+  String image({required bool parlee}) =>
+      this == ecouter && !parlee ? '👀' : _image;
 
-  String nom(Langue langue) => switch (this) {
-        ecouter when langue.parlee => "Niveau 1 : J'écoute",
+  String nom({required bool parlee}) => switch (this) {
+        ecouter when parlee => "Niveau 1 : J'écoute",
         ecouter => 'Niveau 1 : Je découvre',
         lire => 'Niveau 2 : Je lis',
         ecrire => "Niveau 3 : J'écris",
       };
 
-  String aide(Langue langue) => switch (this) {
-        ecouter when langue.parlee => "J'entends le mot, je trouve le dessin",
+  String aide({required bool parlee}) => switch (this) {
+        ecouter when parlee => "J'entends le mot, je trouve le dessin",
         ecouter => 'Je vois le mot, je trouve le dessin',
         lire => 'Je vois le dessin, je trouve le mot',
         ecrire => "J'écris le mot en entier",

@@ -1,5 +1,5 @@
 /// Les mots et les verbes traduits en anglais.
-/// Après un changement, relancer outils/fabriquer_anglais.ps1.
+/// Après un changement, relancer outils/enregistrer_voix.ps1.
 const enAnglais = <String, String>{
   'ananas': 'pineapple',
   'avocat': 'avocado',

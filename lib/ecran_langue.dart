@@ -37,6 +37,9 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
 
   Langue get langue => widget.langue;
   NiveauLangue get niveau => widget.niveau;
+
+  /// Cet appareil peut lire les mots de la langue.
+  bool get parlee => voix.parle(langue.parler);
   @override
   Suivi get suivi => widget.progres.langue(langue, niveau);
   @override
@@ -50,9 +53,9 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
   @override
   double get largeurDeuxColonnes => niveau == NiveauLangue.ecrire ? 1000 : 600;
 
-  /// Sans prononciation, on coupe seulement la lecture en cours.
+  /// Sans voix, on coupe seulement la lecture en cours.
   void _dire(List<String> mots) =>
-      voix.dire([], anglais: langue.parlee ? mots : const []);
+      voix.dire([], langue: langue.parler, mots: parlee ? mots : const []);
   void _ecouter() => _dire([_mot.texte]);
 
   @override
@@ -69,7 +72,7 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
       NiveauLangue.ecrire => [],
     };
     message = switch (niveau) {
-      NiveauLangue.ecouter => langue.parlee
+      NiveauLangue.ecouter => parlee
           ? 'Écoute le mot. Quel est le bon dessin ?'
           : 'Lis le mot. Quel est le bon dessin ?',
       NiveauLangue.lire => 'Quel est le bon mot ?',
@@ -93,17 +96,19 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
   }
 
   void _gagner(bool sansFaute) => gagner(
-      sansFaute: sansFaute, anglais: langue.parlee ? [_mot.texte] : const []);
+      sansFaute: sansFaute,
+      langue: langue.parler,
+      mots: parlee ? [_mot.texte] : const []);
 
   @override
   Widget detail() => EcranDetail(
         titre: titreDetail,
-        nom: niveau.nom(langue),
+        nom: niveau.nom(parlee: parlee),
         suivi: suivi,
         image: (e) => langue.mot(e).image,
         legende: (e) => e.toUpperCase(),
         toutMontrer: true,
-        ecouter: langue.parlee ? (e) => _dire([e]) : null,
+        ecouter: parlee ? (e) => _dire([e]) : null,
       );
 
   @override
@@ -111,11 +116,11 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
     final cache = niveau == NiveauLangue.ecouter && !trouve;
     final texte = _mot.texte.toUpperCase();
     return Column(children: [
-      Dessin(cache ? niveau.image(langue) : _mot.image,
+      Dessin(cache ? niveau.image(parlee: parlee) : _mot.image,
           taille: min(MediaQuery.sizeOf(context).width * 0.28,
                   MediaQuery.sizeOf(context).height * 0.2)
               .clamp(72.0, 190.0)),
-      if (langue.parlee)
+      if (parlee)
         Bouton('Écouter',
             icone: Icons.volume_up,
             fondBouton: encre,
@@ -125,7 +130,7 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
       if (niveau == NiveauLangue.ecouter || trouve)
         FittedBox(fit: BoxFit.scaleDown, child: Text(texte, style: Trou.style)),
       // Sans la voix, le mot français lève le doute sur le dessin.
-      if (trouve || !langue.parlee && niveau == NiveauLangue.ecrire)
+      if (trouve || !parlee && niveau == NiveauLangue.ecrire)
         Text('En français : ${_mot.francais.toUpperCase()}',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge),
@@ -140,7 +145,7 @@ class _EcranLangueState extends State<EcranLangue> with Partie {
         cible: _mot.texte,
         couleur: couleur,
         lettresEnPlus: langue.lettresEnPlus,
-        relire: langue.parlee ? _ecouter : null,
+        relire: parlee ? _ecouter : null,
         informer: (texte) => setState(() => message = texte),
         gagner: _gagner,
       );

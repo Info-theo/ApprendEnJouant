@@ -9,17 +9,24 @@ import 'package:apprendalire/partie.dart';
 import 'package:apprendalire/progres.dart';
 import 'package:apprendalire/recompense.dart';
 import 'package:apprendalire/suivi.dart';
+import 'package:apprendalire/textes.dart';
 import 'package:apprendalire/voix.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class VoixMuette extends Voix {
+  VoixMuette(super.prefs, {this.espagnol = false});
   final dits = <String>[];
+
+  /// L'appareil a une voix espagnole.
+  final bool espagnol;
+  @override
+  bool parle(Parler langue) => langue.enregistree || espagnol;
   @override
   Future<void> dire(List<String> textes,
-      {List<String> anglais = const []}) async {
-    dits.addAll([...anglais, ...textes]);
+      {Parler langue = Parler.francais, List<String> mots = const []}) async {
+    dits.addAll([...mots, ...textes]);
   }
 }
 
@@ -31,13 +38,16 @@ void main() {
   late VoixMuette voix;
 
   Future<void> lancer(WidgetTester t,
-      {Size? taille, Map<String, Object> debut = const {}}) async {
+      {Size? taille,
+      Map<String, Object> debut = const {},
+      bool espagnol = false}) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = taille ?? const Size(900, 1300);
     addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues(debut);
-    progres = Progres(await SharedPreferences.getInstance(), Random(3));
-    voix = VoixMuette();
+    final prefs = await SharedPreferences.getInstance();
+    progres = Progres(prefs, Random(3));
+    voix = VoixMuette(prefs, espagnol: espagnol);
     await t.pumpWidget(AppLire(progres: progres, voix: voix));
     expect(t.takeException(), isNull);
   }
@@ -340,7 +350,7 @@ void main() {
           await t.pumpWidget(const SizedBox());
           await lancer(t, taille: taille);
           await toucher(t, langue.titre);
-          await toucher(t, niveau.nom(langue));
+          await toucher(t, niveau.nom(parlee: voix.parle(langue.parler)));
           await toucher(t, '10');
           // Le mot demandé, lu sur l'écran du jeu car l'espagnol n'est pas dit.
           String demande() => progres.langue(langue, niveau).dernier!;
@@ -366,7 +376,7 @@ void main() {
 
           final premier = demande();
           await repondre(juste: false);
-          if (langue.parlee) expect(voix.dits.last, premier);
+          if (voix.parle(langue.parler)) expect(voix.dits.last, premier);
           await repondre(juste: true);
           expect(progres.langue(langue, niveau).niveau(premier), 0);
           expect(
@@ -381,7 +391,7 @@ void main() {
           await repondre(juste: true);
           expect(progres.langue(langue, niveau).niveau(second), 1);
           await toucher(t, 'Mes mots');
-          if (langue.parlee) {
+          if (voix.parle(langue.parler)) {
             await toucher(t, 'BEAR');
             expect(voix.dits.last, 'bear');
           } else {
@@ -406,7 +416,7 @@ void main() {
         }),
       });
       await toucher(t, Langue.anglais.titre);
-      await toucher(t, niveau.nom(Langue.anglais));
+      await toucher(t, niveau.nom(parlee: true));
       await toucher(t, '1');
       if (niveau == NiveauLangue.ecrire) {
         // L'espace se place tout seul, et s'efface aussi.
@@ -455,6 +465,37 @@ void main() {
     expect(
         progres.langue(Langue.espagnol, NiveauLangue.ecrire).niveau('niño'), 1);
   });
+
+  testWidgets('espagnol : lu quand l\'appareil a une voix espagnole',
+      (t) async {
+    await lancer(t, espagnol: true);
+    await toucher(t, Langue.espagnol.titre);
+    await toucher(t, "Niveau 1 : J'écoute");
+    await toucher(t, '10');
+    final mot = Langue.espagnol.mot(voix.dits.last);
+    expect(find.text('Écouter'), findsOneWidget);
+    await toucher(t, 'Mes mots');
+    await toucher(t, 'OSO');
+    expect(voix.dits.last, 'oso');
+    expect(mot.francais, isNotEmpty);
+  });
+
+  for (final taille in const [Size(320, 568), Size(1280, 800)]) {
+    testWidgets('réglage des voix en $taille', (t) async {
+      await lancer(t, taille: taille);
+      await toucher(t, 'Régler les voix');
+      expect(find.textContaining("n'a pas de voix"), findsOneWidget);
+      final liste = find.byKey(const ValueKey('voix-anglais'));
+      await t.ensureVisible(liste);
+      await t.tap(liste);
+      await t.pumpAndSettle();
+      await toucher(t, 'Voix enregistrée');
+      expect(voix.choix(Parler.anglais), Voix.enregistree);
+      expect(voix.choix(Parler.francais), Voix.automatique);
+      expect(voix.dits.last, 'butterfly');
+      expect(t.takeException(), isNull);
+    });
+  }
 
   testWidgets('deux secondes après la réponse, le mot suivant est lu',
       (t) async {

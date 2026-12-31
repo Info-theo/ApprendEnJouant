@@ -4,9 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'style.dart';
 
-const felicitations = ['BRAVO', 'SUPER', 'GÉNIAL', 'CHAMPION'];
-const encouragements = ['TROUVÉ', 'BIEN JOUÉ'];
-
 /// Épelle le mot lettre par lettre (B R A V O), puis l'assemble : BRAVO !
 class Recompense extends StatefulWidget {
   const Recompense(this.texte,

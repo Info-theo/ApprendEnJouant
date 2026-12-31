@@ -29,14 +29,27 @@ Les 200 mots de la lecture et 40 verbes (`lib/verbes.dart`), des plus courts aux
 - **Niveau 2 : Je lis** : voir le dessin et trouver le bon mot parmi 4.
 - **Niveau 3 : J'écris** : écrire le mot en entier.
 
-L'anglais est prononcé, l'espagnol ne l'est pas. Dans *Mes mots*, on touche un dessin pour entendre le mot anglais.
-Les traductions sont dans `lib/anglais.dart` et `lib/espagnol.dart`. Les mots anglais sont lus par des enregistrements (`assets/anglais`), fabriqués par `outils/fabriquer_anglais.ps1` avec la voix anglaise (américaine) de Windows : vérifier la licence de cette voix avant de diffuser l'application plus largement.
+Dans *Mes mots*, on touche un dessin pour entendre le mot.
+Les traductions sont dans `lib/anglais.dart` et `lib/espagnol.dart`.
+
+## Voix
+
+L'application lit avec la voix de l'appareil. S'il n'en a pas, ou si elle ne répond pas, elle joue les enregistrements de `assets/voix`. **Régler les voix**, sur l'accueil, permet de choisir une autre voix de l'appareil ou la voix enregistrée, langue par langue.
+
+Le français et l'anglais sont enregistrés. L'espagnol ne l'est pas encore : sans voix espagnole sur l'appareil, il reste muet. Pour l'enregistrer :
+
+1. ajouter la voix « Espagnol (Espagne) » dans Windows ;
+2. `dart run outils/textes.dart espagnol` ;
+3. `powershell -ExecutionPolicy Bypass -File outils/enregistrer_voix.ps1 espagnol` ;
+4. mettre `enregistree: true` pour l'espagnol dans `lib/textes.dart`, et ajouter `assets/voix/espagnol/` dans `pubspec.yaml`.
+
+Relancer les étapes 2 et 3 après avoir changé un mot ou une phrase. Les enregistrements viennent des voix de Windows : vérifier leur licence avant de diffuser l'application plus largement.
 
 ## Règles du jeu
 
 Avant de jouer, l'enfant choisit 10, 30, 50 ou 100 réussites. Il peut ensuite continuer jusqu'à ce que tout soit acquis.
 
-Chaque mot proposé est lu à voix haute (sauf en espagnol). Deux secondes après une bonne réponse, on passe seul à la suite (`delaiSuivant` dans `lib/partie.dart`).
+Chaque mot proposé est lu à voix haute. Deux secondes après une bonne réponse, on passe seul à la suite (`delaiSuivant` dans `lib/partie.dart`).
 
 Un mot ou un calcul trouvé sans faute passe dans *Réussi*. Il est proposé encore deux fois, puis passe dans *Acquis* et n'est plus proposé.
 

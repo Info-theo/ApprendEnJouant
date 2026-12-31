@@ -6,6 +6,7 @@ import 'objectif.dart';
 import 'recompense.dart';
 import 'style.dart';
 import 'suivi.dart';
+import 'textes.dart';
 import 'voix.dart';
 
 enum _Etape { choix, jeu, atteint }
@@ -57,6 +58,7 @@ mixin Partie<T extends StatefulWidget> on State<T> {
   @override
   void initState() {
     super.initState();
+    voix.addListener(_voixChangee);
     _nouvellePartie();
   }
 
@@ -69,7 +71,7 @@ mixin Partie<T extends StatefulWidget> on State<T> {
       _suivante();
     } else {
       _etape = _Etape.choix;
-      voix.dire(['Combien de $unite veux-tu réussir ?']);
+      voix.dire([combienReussir(unite)]);
     }
   }
 
@@ -86,7 +88,7 @@ mixin Partie<T extends StatefulWidget> on State<T> {
     _fete = false;
     _cle = poser();
     _montrer(_cleEntete);
-    if (_cle == null) voix.dire(['Bravo ! Tout est acquis !']);
+    if (_cle == null) voix.dire([toutAcquis]);
   }
 
   /// Fait défiler la page jusqu'à cet élément s'il n'est pas visible.
@@ -110,7 +112,7 @@ mixin Partie<T extends StatefulWidget> on State<T> {
           _etape = _Etape.atteint;
           _fete = true;
           tour++;
-          voix.dire(['Bravo ! Tu as réussi tes $objectif $unite !']);
+          voix.dire([objectifAtteint(objectif, unite)]);
         } else {
           _suivante();
         }
@@ -120,7 +122,8 @@ mixin Partie<T extends StatefulWidget> on State<T> {
   void gagner(
       {required bool sansFaute,
       String? dire,
-      List<String> anglais = const []}) {
+      Parler langue = Parler.francais,
+      List<String> mots = const []}) {
     setState(() {
       trouve = true;
       final possibles = (sansFaute ? felicitations : encouragements)
@@ -142,7 +145,8 @@ mixin Partie<T extends StatefulWidget> on State<T> {
       }
     });
     _montrer(_cleSuivant);
-    _lecture = voix.dire([if (dire != null) dire, _bravo], anglais: anglais);
+    _lecture =
+        voix.dire([if (dire != null) dire, _bravo], langue: langue, mots: mots);
     _programmerSuite();
   }
 
@@ -165,8 +169,12 @@ mixin Partie<T extends StatefulWidget> on State<T> {
     _attente = null;
   }
 
+  /// Les voix de l'appareil peuvent arriver après le début du jeu.
+  void _voixChangee() => setState(() {});
+
   @override
   void dispose() {
+    voix.removeListener(_voixChangee);
     _annulerSuite();
     super.dispose();
   }
@@ -220,19 +228,6 @@ mixin Partie<T extends StatefulWidget> on State<T> {
   List<Widget> _jeu(BuildContext context) {
     final question = [
       Cahier(child: enonce(context)),
-      ValueListenableBuilder(
-        valueListenable: voix.disponible,
-        builder: (_, disponible, __) => disponible
-            ? const SizedBox.shrink()
-            : const Padding(
-                padding: EdgeInsets.only(top: 10),
-                child: Text(
-                    "Aucune voix française n'est installée sur cet appareil : "
-                    'les textes ne seront pas lus.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: rouge)),
-              ),
-      ),
     ];
     final suite = [
       Semantics(

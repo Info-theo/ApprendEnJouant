@@ -7,6 +7,7 @@ import 'ecran_compter.dart';
 import 'ecran_detail.dart';
 import 'ecran_jeu.dart';
 import 'ecran_langue.dart';
+import 'ecran_voix.dart';
 import 'langues.dart';
 import 'progres.dart';
 import 'style.dart';
@@ -16,7 +17,7 @@ import 'voix.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(AppLire(progres: Progres(prefs), voix: Voix()));
+  runApp(AppLire(progres: Progres(prefs), voix: Voix(prefs)..charger()));
 }
 
 class AppLire extends StatelessWidget {
@@ -86,6 +87,16 @@ class Accueil extends StatelessWidget {
             ],
           ),
         )),
+        const SizedBox(height: 24),
+        Center(
+          child: TextButton.icon(
+            onPressed: () => _ouvrir(context, EcranVoix(voix: voix)),
+            icon: const Icon(Icons.record_voice_over),
+            label: const Text('Régler les voix'),
+            style: TextButton.styleFrom(
+                foregroundColor: encreDouce, minimumSize: const Size(48, 48)),
+          ),
+        ),
       ]);
 }
 
@@ -158,19 +169,23 @@ class MenuLangue extends StatelessWidget {
   final Voix voix;
 
   @override
-  Widget build(BuildContext context) =>
-      _Menu(titre: langue.titre, voix: voix, jeux: [
-        for (final n in NiveauLangue.values)
-          _Jeu(
-              n.nom(langue),
-              n.aide(langue),
-              n.image(langue),
-              couleurLangue(n),
-              progres.langue(langue, n),
-              'mots',
-              () => EcranLangue(
-                  langue: langue, niveau: n, progres: progres, voix: voix)),
-      ]);
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: voix,
+      builder: (context, _) {
+        final parlee = voix.parle(langue.parler);
+        return _Menu(titre: langue.titre, voix: voix, jeux: [
+          for (final n in NiveauLangue.values)
+            _Jeu(
+                n.nom(parlee: parlee),
+                n.aide(parlee: parlee),
+                n.image(parlee: parlee),
+                couleurLangue(n),
+                progres.langue(langue, n),
+                'mots',
+                () => EcranLangue(
+                    langue: langue, niveau: n, progres: progres, voix: voix)),
+        ]);
+      });
 }
 
 class _Jeu {

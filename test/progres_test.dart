@@ -5,6 +5,7 @@ import 'package:apprendalire/calculs.dart';
 import 'package:apprendalire/donnees.dart';
 import 'package:apprendalire/langues.dart';
 import 'package:apprendalire/progres.dart';
+import 'package:apprendalire/textes.dart';
 import 'package:apprendalire/verbes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -177,16 +178,20 @@ void main() {
     expect(Langue.espagnol.lettresEnPlus, ['á', 'é', 'í', 'ñ', 'ó', 'ú', 'ü']);
   });
 
-  test('anglais : chaque mot est enregistré', () {
-    final attendus = {
-      for (final m in Langue.anglais.liste)
-        '${m.texte.replaceAll(' ', '_')}.wav'
-    };
-    final fichiers = Directory('assets/anglais')
-        .listSync()
-        .map((f) => f.uri.pathSegments.last)
-        .toSet();
-    expect(fichiers, attendus);
+  test('chaque texte lu a son enregistrement, et un seul', () {
+    for (final langue in Parler.values) {
+      final attendus = [for (final t in langue.textes) langue.fichier(t)];
+      expect(attendus.toSet().length, attendus.length, reason: langue.name);
+      final dossier = Directory('assets/voix/${langue.name}');
+      expect(dossier.existsSync(), langue.enregistree, reason: langue.name);
+      if (!langue.enregistree) continue;
+      final fichiers = {
+        for (final f in dossier.listSync().cast<File>())
+          'voix/${langue.name}/${f.uri.pathSegments.last}': f.lengthSync()
+      };
+      expect(fichiers.keys.toSet(), attendus.toSet(), reason: langue.name);
+      expect(fichiers.values.reduce(min), greaterThan(1500));
+    }
   });
 
   test('langues : une seule bonne réponse parmi quatre', () {
