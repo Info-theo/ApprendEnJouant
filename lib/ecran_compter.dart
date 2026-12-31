@@ -12,7 +12,7 @@ import 'voix.dart';
 
 const _fondCompte = Color(0xFF9CCBF0);
 
-/// Le jeu pour compter, additionner et soustraire.
+/// Le jeu pour compter, reconnaître les nombres, additionner et soustraire.
 class EcranCompter extends StatefulWidget {
   const EcranCompter(
       {super.key,
@@ -57,7 +57,11 @@ class _EcranCompterState extends State<EcranCompter> with Partie {
     _refuses.clear();
     _touches.clear();
     _choix = widget.niveau.propositions(_calcul, widget.progres.hasard);
-    message = _calcul.compter ? _calcul.question : 'Ça fait combien ?';
+    message = _calcul.ecouter
+        ? 'Écoute bien. Quel est ce nombre ?'
+        : _calcul.compter
+            ? _calcul.question
+            : 'Ça fait combien ?';
     voix.dire([_calcul.question]);
     return cle;
   }
@@ -67,13 +71,15 @@ class _EcranCompterState extends State<EcranCompter> with Partie {
       gagner(sansFaute: _refuses.isEmpty, dire: _calcul.reponse);
       return;
     }
-    voix.dire(['$n']);
+    // À l'oreille, l'enfant compare son nombre avec celui qu'il cherche.
+    voix.dire(['$n', if (_calcul.ecouter) _calcul.question]);
     setState(() {
       _refuses.add(n);
       _touches.clear();
       message = switch (_calcul.operation) {
         Operation.compterParDix =>
           'Pas encore. Touche les boîtes pour compter de 10 en 10.',
+        Operation.ecouter => "Ça, c'est $n. Écoute encore !",
         Operation.moins => 'Pas encore. Touche les dessins qui restent.',
         _ => 'Pas encore. Touche les dessins pour les compter.',
       };
@@ -98,6 +104,8 @@ class _EcranCompterState extends State<EcranCompter> with Partie {
         suivi: suivi,
         dessin: (e) => Dessin(_parCle[e]!.objet.image, taille: 38),
         legende: (e) => _parCle[e]!.compter ? '${_parCle[e]!.a}' : e,
+        // Sinon, rien ne distinguerait les nombres à écouter.
+        toutMontrer: widget.niveau == Niveau.ecoute,
       );
 
   @override
@@ -108,11 +116,17 @@ class _EcranCompterState extends State<EcranCompter> with Partie {
         MediaQuery.sizeOf(context).height * (estCouche(context) ? 0.5 : 0.4));
     return Column(children: [
       const SizedBox(height: 8),
-      LayoutBuilder(
-          builder: (_, place) => c.operation == Operation.compterParDix
-              ? _boites(
-                  place.maxWidth, max(hauteur, estCouche(context) ? 240 : 400))
-              : _dessins(place.maxWidth, hauteur)),
+      if (c.ecouter)
+        Dessin(c.objet.image,
+            taille: min(MediaQuery.sizeOf(context).width * 0.28,
+                    MediaQuery.sizeOf(context).height * 0.2)
+                .clamp(72.0, 190.0))
+      else
+        LayoutBuilder(
+            builder: (_, place) => c.operation == Operation.compterParDix
+                ? _boites(place.maxWidth,
+                    max(hauteur, estCouche(context) ? 240 : 400))
+                : _dessins(place.maxWidth, hauteur)),
       const SizedBox(height: 10),
       // Côte à côte s'il y a la place, pour voir les réponses sans défiler.
       Wrap(
@@ -121,7 +135,7 @@ class _EcranCompterState extends State<EcranCompter> with Partie {
         spacing: 16,
         runSpacing: 12,
         children: [
-          Bouton('La question',
+          Bouton(c.ecouter ? 'Écouter' : 'La question',
               icone: Icons.volume_up,
               fondBouton: encre,
               couleur: Colors.white,
@@ -129,7 +143,8 @@ class _EcranCompterState extends State<EcranCompter> with Partie {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (!c.compter) Text('${c.ecrit} = ', style: Trou.style),
+              if (!c.compter && !c.ecouter)
+                Text('${c.ecrit} = ', style: Trou.style),
               Trou('${c.resultat}', plein: trouve, couleur: couleur),
             ]),
           ),

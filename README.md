@@ -18,6 +18,7 @@ Toutes les lettres sont affichées en majuscules (dans `lib/donnees.dart`, les m
 - **Jusqu'à 10** et **Jusqu'à 20** : compter des dessins (on peut les toucher pour les numéroter).
 - **J'apprends les dizaines** : 10, 20, 30... 100, avec des boîtes de 10 dessins.
 - **Jusqu'à 100** : des nombres comme 53 ou 22. En plus des boîtes de 10, les autres dessins sont sans boîte ou dans une boîte incomplète. On touche une boîte pour avancer de 10, un dessin seul pour avancer de 1.
+- **J'écoute les nombres** : on entend « douze », on trouve 12 parmi 4. Une sélection de 30 nombres : tous ceux de 10 à 20, puis deux ou trois par dizaine jusqu'à 100.
 - **J'additionne** : 45 additions en dessins, avec un résultat jusqu'à 10.
 - **Je soustrais** : 45 soustractions, les dessins enlevés sont barrés.
 

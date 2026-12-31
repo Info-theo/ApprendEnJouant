@@ -216,7 +216,46 @@ void main() {
     });
   }
 
-  for (final niveau in Niveau.values) {
+  for (final taille in const [
+    Size(320, 568),
+    Size(667, 375),
+    Size(1280, 800)
+  ]) {
+    testWidgets('écouter un nombre et le trouver ($taille)', (t) async {
+      await lancer(t, taille: taille);
+      await toucher(t, "J'apprends à compter");
+      await toucher(t, Niveau.ecoute.nom);
+      await toucher(t, '10');
+      Future<void> repondre(int n) async {
+        await t.tap(find.byKey(ValueKey('reponse$n')));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+      }
+
+      final n = int.parse(voix.dits.last);
+      // Le nombre n'est écrit que dans les réponses.
+      expect(find.text('$n'), findsOneWidget);
+      final faux = [
+        for (final e in find.byType(Tuile).evaluate())
+          int.parse((e.widget as Tuile).texte)
+      ].firstWhere((x) => x != n);
+      voix.dits.clear();
+      await repondre(faux);
+      expect(voix.dits, ['$faux', '$n']);
+      expect(find.text("Ça, c'est $faux. Écoute encore !"), findsOneWidget);
+      await repondre(n);
+      expect(progres.compter(Niveau.ecoute).reussis, isEmpty);
+      expect(t.getBottomLeft(find.text('Suivant')).dy,
+          lessThanOrEqualTo(taille.height));
+      await toucher(t, 'Mes nombres');
+      await toucher(t, '84');
+      expect(voix.dits.last, '84');
+      await repondre(84);
+      expect(progres.compter(Niveau.ecoute).reussis, ['84']);
+    });
+  }
+
+  for (final niveau in Niveau.values.where((n) => n != Niveau.ecoute)) {
     testWidgets('${niveau.name} : compter, se tromper, réussir (téléphone)',
         (t) async {
       await lancer(t, taille: const Size(340, 640));

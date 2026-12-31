@@ -216,18 +216,28 @@ void main() {
       final liste = n.liste;
       expect(liste.map((c) => c.cle).toSet().length, liste.length);
       final resultats = liste.map((c) => c.resultat).toSet();
-      expect(resultats.reduce(max), [10, 20, 100, 99, 10, 9][n.index]);
-      expect(resultats.reduce(min), [1, 11, 10, 11, 2, 1][n.index]);
+      expect(resultats.reduce(max), [10, 20, 100, 99, 100, 10, 9][n.index]);
+      expect(resultats.reduce(min), [1, 11, 10, 11, 10, 2, 1][n.index]);
       for (final c in liste) {
         final choix = n.propositions(c, Random(c.resultat));
         expect(choix.toSet().length, 4, reason: c.cle);
         expect(choix, contains(c.resultat));
         expect(c.resultat, greaterThan(0));
-        expect(choix.every((x) => x >= 1 && x <= n.maximum), isTrue);
+        expect(choix.every((x) => x >= n.minimum && x <= n.maximum), isTrue);
       }
     }
     expect(const Calcul(1, Objet('pomme', '', feminin: true)).reponse,
         'une pomme');
+  });
+
+  test('nombres à écouter : une trentaine, dans toutes les dizaines', () {
+    final nombres = Niveau.ecoute.liste.map((c) => c.a).toList();
+    expect(nombres.length, 30);
+    expect(nombres, containsAll([for (var n = 10; n <= 20; n++) n]));
+    expect(nombres, containsAll([for (var d = 2; d <= 10; d++) d * 10]));
+    for (final n in nombres) {
+      expect(Parler.francais.estEnregistre('$n'), isTrue, reason: '$n');
+    }
   });
 
   test('dizaines entières, puis nombres avec des unités', () {

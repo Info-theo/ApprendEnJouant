@@ -63,6 +63,7 @@ Color couleurNiveau(Niveau niveau) => switch (niveau) {
       Niveau.vingt => const Color(0xFFB3306B),
       Niveau.dizaines => const Color(0xFF3F7A1F),
       Niveau.cent => const Color(0xFF8A5A00),
+      Niveau.ecoute => const Color(0xFF9A3B96),
       Niveau.soustraction => const Color(0xFF6A45B0),
       Niveau.calcul => const Color(0xFF0E7C7B),
     };
